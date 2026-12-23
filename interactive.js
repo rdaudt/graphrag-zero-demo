@@ -3,6 +3,8 @@ document.head.insertAdjacentHTML('beforeend',`<style>
   #top{position:sticky;top:0;z-index:1;background:#fff;border-bottom:1px solid #d8dee4}
   #question{display:flex;gap:10px;align-items:center;padding:10px 14px;font-size:18px;font-weight:600;background:#fff8c5}
   #picker{flex:1;min-width:0;padding:4px;font:600 16px system-ui,sans-serif}
+  #settings{display:flex;flex-wrap:wrap;align-items:center;gap:18px;padding:8px 14px 0;font-weight:600}
+  #settings select{font:inherit}#settings button{padding:4px 10px;cursor:pointer}
   #notice{padding:8px 14px;background:#ddf4ff;font-weight:600}#notice:empty{display:none}
   #controls{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:8px 14px}
   #controls button{padding:7px 14px;font:600 14px system-ui,sans-serif;cursor:pointer}
@@ -32,6 +34,7 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 document.body.insertAdjacentHTML('afterbegin',`<div id="top">
   <div id="title"><h1>Exploration of MS Graphrag Zero</h1><button id="showabout">About Graphrag Zero</button></div>
   <div id="question"><label for="picker">Question:</label><select id="picker"><option>Loading...</option></select></div>
+  <div id="settings"><label>Starting points <select id="seedk"></select></label><label>Chunk budget <select id="maxchunks"></select></label><label><input type="checkbox" id="percommunity"> Best of each community first</label><button id="defaults">Reset to defaults</button></div>
   <div id="notice"></div>
   <div id="controls">
     <button id="forward">Next step (Enter)</button><button id="toend">Run to end (E)</button><button id="restart">Restart (R)</button><button id="showchunks">Grounding source</button><button id="showmatrix">Similarity matrix</button><span id="hint"></span>
@@ -76,13 +79,14 @@ document.body.insertAdjacentHTML('beforeend',`
     <p>It only retrieves: it selects the chunks an LLM would be given, and does not write an answer.</p>
     <ul>
       <li><b>Graph:</b> each of the 100 chunks is linked to up to two of its most similar neighbours (more if others pick it), and the chunks are grouped into communities.</li>
-      <li><b>Graph search:</b> starts from the 2 best matches to the question, follows their links one step, and returns up to 7 chunks.</li>
-      <li><b>Plain search:</b> returns the 7 chunks most similar to the question, so you can compare the two.</li>
+      <li><b>Graph search:</b> starts from the best matches to the question (2 by default), follows their links one step, and returns up to a budget of chunks (7 by default). It takes the best candidate of each community first, then fills by score.</li>
+      <li><b>Plain search:</b> returns the same budget of chunks, those most similar to the question, so you can compare the two.</li>
     </ul>
+    <p>Change <b>Starting points</b>, <b>Chunk budget</b> or <b>Best of each community first</b> to see how the results move. The graph stays the same.</p>
     <p>Microsoft's article does not describe its construction steps, so do not read this as how their implementation works.</p>
     <h3>When the graph helps, and when it does not</h3>
     <p>You can choose from <b>a fixed, hard-coded list of questions</b>; you cannot type your own. The graph helps most when the evidence you need is linked to a good match but worded unlike the question. It adds little when the good matches are already the whole answer, and it can do worse when links lead away from the topic. The list includes all of these, with a note at the end of each walkthrough.</p>
-    <p>The data is synthetic, and some of it was written so that the graph helps with the first question. The notes are our own reading of the results, and the steps were computed ahead of time.</p>
+    <p>The data is synthetic, and some of it was written so that the graph helps with the first question. The notes are our own reading of the results at the default settings. The question scores were computed ahead of time; retrieval runs in your browser.</p>
     <h3>Source code</h3>
     <p>The backend code, which creates the graph from the grounding source, is in the repository (it runs ahead of time, not while you use this page): <a href="https://github.com/rdaudt/graphrag-zero-demo" target="_blank" rel="noopener">github.com/rdaudt/graphrag-zero-demo</a>. The grounding source is in <code>chunks.py</code>, graph construction and retrieval are in <code>graph_demo.py</code>, and the questions are in <code>questions.py</code>.</p>
     <h3>Further reading</h3>
@@ -192,7 +196,7 @@ let start=0;  // index of the first retrieval step
 function forward(){
   if(at>=steps.length)return;
   const e=steps[at];play();hint();
-  if(e.kind==='done')$('notice').textContent=runs[$('picker').selectedIndex].notice;
+  if(e.kind==='done')$('notice').textContent=notice();
   if(e.kind==='done')$('compare').scrollIntoView({behavior:'smooth',block:'end'});
 }
 // plays every remaining step at once
@@ -213,17 +217,47 @@ addEventListener('keydown',e=>{
   if(e.key==='r'||e.key==='R')restart();
   if(e.key==='e'||e.key==='E')toEnd();
 });
+// retrieval settings; the defaults are those of retrieve_graph_zero() in graph_demo.py
+const DEFAULTS={seedK:2,maxChunks:7,perCommunity:true};
+const settings=()=>({seedK:+$('seedk').value,maxChunks:+$('maxchunks').value,perCommunity:$('percommunity').checked});
+for(const [id,from,to] of [['seedk',1,6],['maxchunks',4,10]])for(let v=from;v<=to;v++)$(id).add(new Option(v));
+function showSettings(values){$('seedk').value=values.seedK;$('maxchunks').value=values.maxChunks;$('percommunity').checked=values.perCommunity}
+showSettings(DEFAULTS);
+function walkthrough(options){
+  const run=runs[$('picker').selectedIndex].steps;
+  return retrieve(setup.find(e=>e.kind==='graph'),run[0].text,run[1].values,options);
+}
+// the written note describes the default settings; otherwise say how the selection differs from theirs
+function notice(){
+  const now=settings();
+  if(Object.keys(DEFAULTS).every(k=>now[k]===DEFAULTS[k]))return runs[$('picker').selectedIndex].notice;
+  const before=walkthrough(DEFAULTS).at(-1).selected,after=steps.at(-1).selected;
+  const names=(ids,other)=>ids.filter(i=>!other.includes(i)).map(i=>label(nodes[i].text)).join(', ');
+  const gained=names(after,before),lost=names(before,after);
+  return 'Your settings. Compared with the defaults, graph search '+
+    (gained||lost?[gained&&'gains '+gained,lost&&'loses '+lost].filter(Boolean).join(' and ')+'.':'selects the same chunks.');
+}
+function load(){steps=setup.concat(walkthrough(settings()));restart()}
 // switching question keeps the graph and starts its walkthrough from the beginning
 function choose(){
-  steps=setup.concat(runs[$('picker').selectedIndex].steps);
-  restart();
+  load();
   $('picker').blur();  // so that Enter, E and R drive the walkthrough again
 }
 $('picker').onchange=choose;
+// a finished walkthrough is replayed at once, so the effect of a change shows without stepping again
+function change(){
+  if(!steps.length)return;
+  const finished=at>=steps.length,y=scrollY;
+  load();
+  if(finished){while(at<steps.length)play();$('notice').textContent=notice();hint();scrollTo({top:y,behavior:'instant'})}
+  document.activeElement.blur();
+}
+$('seedk').onchange=$('maxchunks').onchange=$('percommunity').onchange=change;
+$('defaults').onclick=()=>{showSettings(DEFAULTS);change()};
 fetch('events.json').then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(data=>{
   setup=data.setup;runs=data.runs;
   $('picker').replaceChildren(...runs.map((run,i)=>new Option((i+1)+'. '+run.steps[0].text)));
-  steps=setup.concat(runs[0].steps);
+  steps=setup.concat(walkthrough(settings()));
   start=setup.length;
   while(at<start)play();
   hint();
