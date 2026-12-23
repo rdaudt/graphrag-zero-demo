@@ -669,4 +669,15 @@ function setChristmas(isOn){
 $('xmas').onclick=()=>setChristmas(!document.body.classList.contains('xmas'));
 try{if(localStorage.getItem('christmas')==='on')setChristmas(true)}catch{}
 
+// Alt+W: a faded picture behind the graph in the default theme, off until asked for. It evokes preventing
+// injury, fair compensation and rehabilitation. It is only downloaded the first time it is shown.
+document.head.insertAdjacentHTML('beforeend',`<style>
+  body.mission:not(.xmas) #svg{background:url(mission.png) center/cover no-repeat}
+</style>`);
+addEventListener('keydown',e=>{
+  if(!e.altKey||e.ctrlKey||e.metaKey||e.code!=='KeyW')return;
+  e.preventDefault();
+  if(!e.repeat)document.body.classList.toggle('mission');
+});
+
 </script>

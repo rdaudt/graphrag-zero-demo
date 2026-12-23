@@ -27,6 +27,8 @@ The local viewer walks through the first question, the one in `graph_demo.py`.
 
 Without `--step` the script runs straight through. On the page, **Pause motion** or the Space bar freezes the graph layout. Drag a node to move it; it stays put until you double-click it.
 
+In the web version, Alt+W shows or hides a faded picture behind the graph, in the default theme only.
+
 ### Stepping in the VS Code debugger instead
 
 1. Run **Python: Select Interpreter** and pick `.venv`.
