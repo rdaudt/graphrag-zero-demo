@@ -29,6 +29,17 @@ Without `--step` the script runs straight through. On the page, **Pause motion**
 2. Set a breakpoint on `viz("reset")` and press F5.
 3. Step with F10. On the `retrieve_graph_zero(...)` call, press F11 to enter the function, then continue with F10.
 
+## Web version (Vercel)
+
+`graph_demo_interactive.py` runs the demo once and writes a static site to `public/`. Visitors see the graph and the question, then press Enter (or **Next step**) to move through the retrieval, and R to restart. No Python runs on Vercel.
+
+```powershell
+.\.venv\Scripts\python graph_demo_interactive.py   # rebuild after changing chunks, script or viewer
+.\.venv\Scripts\python -m http.server 8790 -d public   # preview at http://127.0.0.1:8790
+```
+
+Commit `public/`, then import the GitHub repository in Vercel. `vercel.json` already sets it up as a static site with no build step.
+
 ## What to look for
 
 The question is how a worker at a sawmill lost two fingertips, and whether there was any earlier warning. Both searches return 7 chunks.

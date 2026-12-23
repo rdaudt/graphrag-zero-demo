@@ -19,6 +19,10 @@ The first run of `graph_demo.py` downloads `all-MiniLM-L6-v2`; run it once befor
 
 For the live demo: open the viewer in VS Code's Simple Browser (or a second screen), break on `viz("reset")` and step with F10. To skip ahead, break on the `context = retrieve_graph_zero(...)` line and use F11.
 
+## Web version
+
+`graph_demo_interactive.py` runs `graph_demo.py` with `viz` stubbed to record events, then writes `public/` (committed, served statically by Vercel; never edit it by hand). `public/index.html` is `viewer.html` with `interactive.js` in place of the polling. Rebuild after changing `chunks.py`, `graph_demo.py`, `viewer.html` or `interactive.js`.
+
 ## Architecture
 
 Three processes/layers talk through a small event protocol:

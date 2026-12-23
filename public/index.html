@@ -1,0 +1,185 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Graph RAG demo</title>
+<style>
+  body{margin:0;background:#fff;color:#1b1f24;font:15px system-ui,sans-serif}
+  #now{padding:10px 14px;background:#1b1f24;color:#fff;min-height:22px;font-weight:600}
+  svg{width:100%;height:68vh;display:block}
+  line{stroke:#d8dee4}line.walk{stroke:#e8890c;stroke-width:3;stroke-dasharray:8 4}
+  .w{font-size:12px;fill:#57606a;text-anchor:middle}
+  circle{stroke-width:1.5;stroke:#fff;r:6px}
+  g text{display:none;font-size:12px;paint-order:stroke;stroke:#fff;stroke-width:4px}
+  g[class]:not([class='']) text{display:block}g[class]:not([class='']) circle{r:11px}
+  .seed circle{stroke:#e8890c;stroke-width:5}.neighbor circle{stroke:#e8890c;stroke-dasharray:5 3}
+  .selected circle{stroke:#1a7f37;stroke-width:5;stroke-dasharray:none}
+  .excluded circle{stroke:#cf222e;stroke-width:4;stroke-dasharray:4 3}.excluded{opacity:.5}
+  .plainonly circle{stroke:#57606a;stroke-width:3;stroke-dasharray:3 2}
+  #pause{position:fixed;right:24px;bottom:16px;padding:8px 14px;font:600 14px system-ui,sans-serif;cursor:pointer}
+  #compare{display:flex;gap:14px;margin:0 14px 16px}#compare:empty{display:none}#compare>div{flex:1}
+  #compare h3{margin:8px 0}#compare p{margin:4px 0;padding:5px 8px;border-left:4px solid #d8dee4}
+  #compare p.only{border-color:#1a7f37;background:#dafbe1;font-weight:600}
+  g text{text-anchor:middle;font-weight:700}
+  table{width:calc(100% - 28px);margin:0 14px 20px;border-collapse:collapse}
+  td,th{border-bottom:1px solid #d8dee4;padding:5px 6px;text-align:left;vertical-align:top}
+  .dot{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:6px}
+</style>
+<div id="now">Waiting for the script...</div>
+<button id="pause" title="Space">Pause motion</button>
+<svg id="svg"><g id="edges"></g><g id="nodes"></g></svg>
+<div id="compare"></div>
+<table><thead><tr><th>Node</th><th>Chunk</th><th>Query score</th><th>Hop score</th><th>Status</th></tr></thead><tbody id="rows"></tbody></table>
+<script>
+const COLORS=['#54aeff','#d2a8ff','#ffd33d','#7ee2b8','#ffb3ba','#ff9b52','#8ddb4a','#f778ba','#a5b4c8','#b0855a','#5fd0d9','#e3a6e8'];
+const $=id=>document.getElementById(id);
+const make=(tag,parent,attrs={})=>{const e=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const k in attrs)e.setAttribute(k,attrs[k]);parent.appendChild(e);return e};
+let nodes={},edges={},run=-1,next=0,queue=[];
+const key=(a,b)=>Math.min(a,b)+'-'+Math.max(a,b);
+const label=text=>text.split(':')[0];
+function reset(){nodes={};edges={};for(const id of ['edges','nodes','rows','compare'])$(id).replaceChildren()}
+// table rows are created only for chunks that retrieval touches
+function row(n){
+  if(!n.cells){
+    const tr=$('rows').appendChild(document.createElement('tr'));
+    n.cells=[label(n.text),n.text,n.score===undefined?'':n.score.toFixed(3),'',''].map(v=>{const td=tr.appendChild(document.createElement('td'));td.textContent=v;return td});
+  }
+  return n.cells;
+}
+function status(n,s,cls){if(cls!==undefined)n.g.setAttribute('class',cls);row(n)[4].textContent=s}
+function say(t){$('now').textContent=t}
+const on={
+  reset(){reset();say('New run')},
+  graph(e){
+    const box=$('svg').getBoundingClientRect();
+    e.nodes.forEach((text,id)=>{
+      const g=make('g',$('nodes')),c=make('circle',g,{r:6,fill:'#d0d7de'}),t=make('text',g,{y:25});
+      t.textContent=label(text);make('title',g).textContent=text;
+      const a=id*2.4,r=Math.sqrt((id+.5)/e.nodes.length)*.45;
+      nodes[id]={g,c,t,text,x:box.width*(.5+r*Math.cos(a)),y:box.height*(.5+r*Math.sin(a))};
+    });
+    for(const [a,b,w] of e.edges){
+      const l=make('line',$('edges'),{'stroke-width':.5+2*w}),t=make('text',$('edges'),{class:'w'});
+      edges[key(a,b)]={a,b,w,l,t};
+    }
+    e.communities.forEach((members,cid)=>members.forEach(i=>nodes[i].c.setAttribute('fill',COLORS[cid%COLORS.length])));
+    say('Graph built: '+e.nodes.length+' chunks, '+e.edges.length+' edges, '+e.communities.length+' communities');
+  },
+  query(e){for(const n of Object.values(nodes)){n.g.setAttribute('class','');delete n.cells;n.score=undefined}
+    for(const x of Object.values(edges)){x.l.classList.remove('walk');x.t.textContent=''}
+    $('rows').replaceChildren();$('compare').replaceChildren();say('Query: '+e.text)},
+  scores(e){e.values.forEach((v,i)=>nodes[i].score=v);say('Scored every chunk against the query')},
+  seed(e){status(nodes[e.id],'seed (vector entry point)','seed');say('Seed: '+label(nodes[e.id].text))},
+  neighbor(e){
+    const x=edges[key(e.from,e.id)];x.l.classList.add('walk');x.t.textContent=x.w.toFixed(2);
+    const n=nodes[e.id];row(n)[3].textContent=e.score.toFixed(3);
+    if(!n.g.classList.contains('seed'))status(n,'candidate (1 hop)','neighbor');
+    say('Hop from '+label(nodes[e.from].text)+' to '+label(n.text)+', hop score '+e.score.toFixed(3));
+  },
+  ranked(e){e.items.forEach(([i,s],r)=>row(nodes[i])[4].textContent='candidate, rank '+(r+1)+' ('+s.toFixed(3)+')');say('Ranked the candidates')},
+  select(e){status(nodes[e.id],'SELECTED: '+e.why,'selected');say('Selected '+label(nodes[e.id].text)+' ('+e.why+')')},
+  done(e){
+    for(const i of e.candidates)if(!e.selected.includes(i))status(nodes[i],'EXCLUDED: over the chunk budget','excluded');
+    for(const i of e.plain)if(!e.selected.includes(i))status(nodes[i],'plain search only','plainonly');
+    for(const [title,ids,other] of [['Plain semantic search',e.plain,e.selected],['Graph search',e.selected,e.plain]]){
+      const col=$('compare').appendChild(document.createElement('div'));
+      col.appendChild(document.createElement('h3')).textContent=title+' (top '+ids.length+')';
+      for(const i of ids){
+        const p=col.appendChild(document.createElement('p'));p.textContent=nodes[i].text;
+        if(title==='Graph search'&&!other.includes(i))p.className='only';
+      }
+    }
+    say('Done: graph search found '+e.selected.filter(i=>!e.plain.includes(i)).length+' chunks that plain search missed');
+  }
+};
+// the button or the space bar freezes the layout; events keep updating the picture
+let paused=false;
+function togglePause(){paused=!paused;$('pause').textContent=paused?'Resume motion':'Pause motion'}
+$('pause').onclick=togglePause;
+addEventListener('keydown',e=>{if(e.code==='Space'){e.preventDefault();if(!e.repeat)togglePause()}});
+addEventListener('keyup',e=>{if(e.code==='Space')e.preventDefault()});  // a focused button would toggle twice
+// force layout: nodes repel, edges pull, everything drifts to the centre
+function tick(){
+  const box=$('svg').getBoundingClientRect(),list=Object.values(nodes);
+  for(const a of list){
+    if(!paused){
+    let dx=(box.width/2-a.x)*.018,dy=(box.height/2-a.y)*.03;
+    for(const b of list)if(a!==b){const x=a.x-b.x,y=a.y-b.y,d=Math.max(x*x+y*y,100);dx+=x*180/d;dy+=y*180/d}
+    for(const e of Object.values(edges)){
+      const o=nodes[e.a]===a?nodes[e.b]:nodes[e.b]===a?nodes[e.a]:null;
+      if(o){const x=o.x-a.x,y=o.y-a.y,d=Math.hypot(x,y)||1,f=(d-45)*.03;dx+=x/d*f;dy+=y/d*f}
+    }
+    a.x=Math.min(box.width-40,Math.max(40,a.x+Math.max(-8,Math.min(8,dx*.5))));a.y=Math.min(box.height-32,Math.max(16,a.y+Math.max(-8,Math.min(8,dy*.5))));
+    }
+    a.g.setAttribute('transform',`translate(${a.x},${a.y})`);
+  }
+  for(const e of Object.values(edges)){
+    const a=nodes[e.a],b=nodes[e.b];
+    for(const [k,v] of Object.entries({x1:a.x,y1:a.y,x2:b.x,y2:b.y}))e.l.setAttribute(k,v);
+    e.t.setAttribute('x',(a.x+b.x)/2);e.t.setAttribute('y',(a.y+b.y)/2-6);
+  }
+  requestAnimationFrame(tick);
+}
+async function poll(){
+  try{
+    const r=await (await fetch(`/events?run=${run}&since=${next}`)).json();
+    if(r.run!==run){reset();run=r.run}
+    next=r.next;
+    for(const e of r.events)on[e.kind](e);
+  }catch(err){console.error(err)}
+  setTimeout(poll,250);
+}
+tick();
+// Web version: the visitor sets the pace. Inlined into public/index.html by graph_demo_interactive.py.
+document.head.insertAdjacentHTML('beforeend',`<style>
+  #top{position:sticky;top:0;z-index:1;background:#fff;border-bottom:1px solid #d8dee4}
+  #question{padding:10px 14px;font-size:18px;font-weight:600;background:#fff8c5}
+  #controls{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:8px 14px}
+  #controls button{padding:7px 14px;font:600 14px system-ui,sans-serif;cursor:pointer}
+  #note{margin-left:auto;font-size:12px;color:#57606a}
+  svg{height:54vh}
+</style>`);
+document.body.insertAdjacentHTML('afterbegin',`<div id="top">
+  <div id="question">Loading...</div>
+  <div id="controls">
+    <button id="forward">Next step (Enter)</button><button id="restart">Restart (R)</button><span id="hint"></span>
+    <span id="note">Sample data is invented. Not affiliated with WorkSafeBC.</span>
+  </div>
+</div>`);
+$('top').insertBefore($('now'),$('controls'));
+
+let steps=[],at=0;
+function play(){const e=steps[at++];on[e.kind](e)}
+function hint(){
+  const over=at>=steps.length;
+  $('forward').disabled=over;
+  $('hint').textContent=over?'Finished. Press R to watch again.':
+    at===start?'Press Enter to start the retrieval.':'Press Enter for step '+(at-start+1)+' of '+(steps.length-start)+'.';
+}
+let start=0;  // index of the first retrieval step
+function forward(){
+  if(at>=steps.length)return;
+  const e=steps[at];play();hint();
+  if(e.kind==='done')$('compare').scrollIntoView({behavior:'smooth',block:'end'});
+}
+// back to the built graph, keeping its layout
+function restart(){
+  if(!steps.length)return;
+  at=start;on.query(steps[start]);
+  for(const n of Object.values(nodes))n.g.setAttribute('class','');
+  say('Graph built. Retrieval has not started yet.');hint();scrollTo({top:0,behavior:'smooth'});
+}
+$('forward').onclick=forward;
+$('restart').onclick=restart;
+addEventListener('keydown',e=>{
+  if(e.ctrlKey||e.metaKey||e.altKey)return;
+  if(e.key==='Enter'){e.preventDefault();if(!e.repeat)forward()}
+  if(e.key==='r'||e.key==='R')restart();
+});
+fetch('events.json').then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(data=>{
+  steps=data;
+  start=steps.findIndex(e=>e.kind==='query');
+  while(at<start)play();
+  $('question').textContent='Question: '+steps[start].text;
+  hint();
+}).catch(err=>{console.error(err);$('question').textContent='Could not load the demo data. Reload the page to try again.'});
+
+</script>
