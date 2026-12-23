@@ -1,6 +1,27 @@
 // Christmas theme, off by default. Purely decorative: it changes nothing about retrieval or the steps.
 // Inlined into public/index.html after tour.js.
+// A faded North Pole behind the graph, drawn here so that no image files are needed. The landscape
+// stretches to the graph area; the pole keeps its shape in the bottom right corner, out of the way.
+const picture=(box,attrs,shapes)=>'url("data:image/svg+xml,'+encodeURIComponent(
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${box}" ${attrs}>${shapes}</svg>`)+'")';
+const pine=(x,y,h)=>`<path d="M${x} ${y-h}l${h*.28} ${h*.5}h${-h*.12}l${h*.24} ${h*.5}h${-h*.8}l${h*.24} ${-h*.5}h${-h*.12}z"/>`;
+const landscape=picture('0 0 1200 300','preserveAspectRatio="none"',`
+  <defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#dbe9f8"/><stop offset="1" stop-color="#f8fbff"/></linearGradient></defs>
+  <rect width="1200" height="300" fill="url(#sky)"/>
+  <path d="M0 70C200 10 330 100 520 55S880 5 1200 60" fill="none" stroke="#9fe0c4" stroke-width="28" opacity=".22"/>
+  <path d="M0 235C160 190 300 250 480 222S820 185 960 230s180 0 240-12V300H0z" fill="#e3eefa"/>
+  <g fill="#c3d8d2">${[[60,258,46],[92,262,32],[128,256,38],[410,250,30],[438,254,40],[770,240,34],[800,246,26]].map(t=>pine(...t)).join('')}</g>
+  <path d="M0 268C220 236 360 292 640 262s380 4 560-14V300H0z" fill="#f1f7fd"/>`);
+const pole=picture('0 0 90 140','',`<g opacity=".5">
+  <ellipse cx="45" cy="132" rx="40" ry="8" fill="#d5e4f4"/>
+  <rect x="39" y="28" width="12" height="104" rx="3" fill="#fff" stroke="#c9777c"/>
+  <path d="M39 44l12-10v12L39 56zM39 70l12-10v12L39 82zM39 96l12-10v12l-12 10zM39 122l12-10v12l-6 6h-6z" fill="#d9646b"/>
+  <circle cx="45" cy="20" r="10" fill="#e6bd52"/>
+  <path d="M12 52h62l8 9-8 9H12z" fill="#b98d5f"/>
+  <text x="45" y="65" font-family="system-ui,sans-serif" font-size="9" font-weight="700" text-anchor="middle" fill="#fff">NORTH POLE</text></g>`);
 document.head.insertAdjacentHTML('beforeend',`<style>
+  body.xmas #svg{background:${pole} right 2% bottom 4px/auto 46% no-repeat,${landscape} center/100% 100% no-repeat}
   #title #xmas{margin-left:auto;display:flex;align-items:center;gap:8px}#title #showabout{margin-left:0}
   #xmas i{width:30px;height:16px;border-radius:8px;background:#8c959f;position:relative}
   #xmas i::after{content:'';position:absolute;top:2px;left:2px;width:12px;height:12px;border-radius:50%;background:#fff;transition:left .15s}
@@ -15,7 +36,7 @@ document.head.insertAdjacentHTML('beforeend',`<style>
   body.xmas #controls #guide{background:#c62828;border-color:#c62828;color:#fff}
 
   /* links become garland; the ones being walked turn gold */
-  body.xmas line{stroke:#bcd8bf}
+  body.xmas line{stroke:#aecfb4}
   body.xmas line.walk{stroke:#c99700}
 
   /* each node keeps its circle (community colour and status ring) and gains a cap, loop and glint */
