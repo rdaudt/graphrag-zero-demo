@@ -27,7 +27,7 @@ document.head.insertAdjacentHTML('beforeend',`<style>
   #xmas i::after{content:'';position:absolute;top:2px;left:2px;width:12px;height:12px;border-radius:50%;background:#fff;transition:left .15s}
   #xmas[aria-checked=true] i{background:#c62828}#xmas[aria-checked=true] i::after{left:16px}
   #holly,.deco{display:none}
-  #snow{position:fixed;inset:0;z-index:4;pointer-events:none}
+  #snow{position:fixed;z-index:4;pointer-events:none}
 
   body.xmas #holly{display:block}
   body.xmas #title{background:#14532d;color:#fff;border-bottom:8px solid transparent;
@@ -69,7 +69,11 @@ const calm=matchMedia('(prefers-reduced-motion: reduce)');
 let flakes=[],snowing=false;
 function snow(){
   const canvas=$('snow'),pen=canvas.getContext('2d');
-  if(canvas.width!==innerWidth||canvas.height!==innerHeight){canvas.width=innerWidth;canvas.height=innerHeight}
+  // lie exactly over the graph area, and stay under the sticky header when the page scrolls
+  const area=$('svg').getBoundingClientRect(),width=Math.round(area.width),height=Math.round(area.height);
+  if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height}
+  Object.assign(canvas.style,{left:area.left+'px',top:area.top+'px',width:width+'px',height:height+'px',
+    clipPath:'inset('+Math.max(0,$('top').getBoundingClientRect().bottom-area.top)+'px 0 0 0)'});
   pen.clearRect(0,0,canvas.width,canvas.height);
   if(!document.body.classList.contains('xmas')){snowing=false;return}
   if(!touring&&!calm.matches){
