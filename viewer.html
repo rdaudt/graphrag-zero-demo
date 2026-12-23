@@ -94,8 +94,8 @@ const on={
 let paused=false;
 function togglePause(){paused=!paused;$('pause').textContent=paused?'Resume motion':'Pause motion'}
 $('pause').onclick=togglePause;
-addEventListener('keydown',e=>{if(e.code==='Space'){e.preventDefault();if(!e.repeat)togglePause()}});
-addEventListener('keyup',e=>{if(e.code==='Space')e.preventDefault()});  // a focused button would toggle twice
+addEventListener('keydown',e=>{if(e.code==='Space'&&!document.querySelector('dialog[open]')){e.preventDefault();if(!e.repeat)togglePause()}});
+addEventListener('keyup',e=>{if(e.code==='Space'&&!document.querySelector('dialog[open]'))e.preventDefault()});  // a focused button would toggle twice
 // force layout: nodes repel, edges pull, everything drifts to the centre
 function tick(){
   const box=$('svg').getBoundingClientRect(),list=Object.values(nodes);
