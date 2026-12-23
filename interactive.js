@@ -5,7 +5,11 @@ document.head.insertAdjacentHTML('beforeend',`<style>
   #controls{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:8px 14px}
   #controls button{padding:7px 14px;font:600 14px system-ui,sans-serif;cursor:pointer}
   #note{margin-left:auto;font-size:12px;color:#57606a}
-  svg{height:54vh}
+  svg{height:50vh}
+  #title{display:flex;align-items:center;gap:14px;padding:8px 14px}
+  #title h1{margin:0;font-size:21px}#title button{margin-left:auto;padding:7px 14px;font:600 14px system-ui,sans-serif;cursor:pointer}
+  #about{max-width:820px}#about .scroll{padding:4px 22px 18px;line-height:1.5}#about h3{margin:18px 0 6px}
+  #about table{width:100%;margin:0}
   dialog{width:94vw;height:88vh;padding:0;border:1px solid #8c959f;border-radius:8px}
   dialog[open]{display:flex;flex-direction:column}
   .bar{display:flex;flex-wrap:wrap;gap:14px;align-items:center;padding:10px 14px;border-bottom:1px solid #d8dee4}
@@ -24,13 +28,52 @@ document.head.insertAdjacentHTML('beforeend',`<style>
   #pair{padding:8px 14px;border-top:1px solid #d8dee4;min-height:54px;font-size:13px}
 </style>`);
 document.body.insertAdjacentHTML('afterbegin',`<div id="top">
+  <div id="title"><h1>Exploration of MS Graphrag Zero</h1><button id="showabout">About Graphrag Zero</button></div>
   <div id="question">Loading...</div>
   <div id="controls">
     <button id="forward">Next step (Enter)</button><button id="toend">Run to end (E)</button><button id="restart">Restart (R)</button><button id="showchunks">Grounding source</button><button id="showmatrix">Similarity matrix</button><span id="hint"></span>
-    <span id="note">Sample data is invented. Not affiliated with WorkSafeBC.</span>
+    <span id="note">Synthetic data. Not affiliated with WorkSafeBC.</span>
   </div>
 </div>`);
 $('top').insertBefore($('now'),$('controls'));
+document.title='Exploration of MS Graphrag Zero';
+document.body.insertAdjacentHTML('beforeend',`
+<dialog id="about">
+  <div class="bar"><h2>About Graphrag Zero</h2><button data-close>Close (Esc)</button></div>
+  <div class="scroll">
+    <p><b>This app does not use any proprietary Microsoft code.</b> It is an independent, simplified illustration of the idea, built with open-source libraries. It is not affiliated with or endorsed by Microsoft.</p>
+    <h3>What it is</h3>
+    <p>GraphRAG Zero is Microsoft's lightweight variant of GraphRAG. It makes no language-model (LLM) calls while indexing: the graph is derived from text embeddings. It can also gather context for a question without an LLM, leaving the model to write the final answer.</p>
+    <h3>How it differs from GraphRAG</h3>
+    <table>
+      <tr><th></th><th>GraphRAG</th><th>GraphRAG Zero</th></tr>
+      <tr><td>Building the graph</td><td>An LLM describes entities and relationships and writes community reports</td><td>Derived from embeddings, with no LLM calls</td></tr>
+      <tr><td>Gathering context</td><td>Draws on the LLM-written descriptions and reports</td><td>Based on embedding similarity and the graph; optional LLM reasoning can be added</td></tr>
+      <tr><td>Main cost</td><td>LLM usage at indexing time</td><td>Embeddings, plus the model that answers</td></tr>
+    </table>
+    <p>An earlier variant, LazyGraphRAG, moved the LLM work from indexing to query time. That cut indexing cost sharply, but queries could be too slow for interactive use, which GraphRAG Zero addresses.</p>
+    <h3>The value it brings</h3>
+    <ul>
+      <li><b>Cheap to index</b>, so it is practical for large or frequently changing collections.</li>
+      <li><b>Fast:</b> Microsoft reports 0.93 seconds on average to prepare context, not counting answer generation.</li>
+      <li><b>Broader coverage:</b> in Microsoft's test on podcast transcripts and news articles (200 synthetic questions, 50-chunk budget), global answer coverage was 57.4% against 53.4% for vector search.</li>
+      <li><b>Trade-off:</b> plain vector search returned more precise chunks in the same evaluation.</li>
+    </ul>
+    <h3>Examples of use cases</h3>
+    <p>Microsoft mentions knowledge graphs for agents in Foundry IQ (Azure AI Search), adoption planned in Microsoft Discovery, and Repo Mind Light from GitHub Next, which searches issues, pull requests and code.</p>
+    <p>Other situations where the approach could fit (our suggestions):</p>
+    <ul>
+      <li>Incident and maintenance records, to connect an injury or outage to earlier warnings.</li>
+      <li>Software teams, to link design decisions, incidents and pull requests.</li>
+      <li>Support desks, to connect a ticket with related known problems and fixes.</li>
+      <li>Compliance and audit, to trace a finding to related policies and past cases.</li>
+    </ul>
+    <h3>What this demo does</h3>
+    <p>It links each chunk to its most similar neighbours, groups them into communities, starts from the best matches to the question, follows their links one step, and picks the chunks to return. Microsoft's article does not describe its construction steps, so do not read this as how their implementation works. The data is synthetic and the question was tuned to show the effect.</p>
+    <p><a href="https://www.microsoft.com/en-us/research/story/the-evolution-of-graphrag-advancing-systems-and-evaluation-together/" target="_blank" rel="noopener">Microsoft Research: The evolution of GraphRAG</a></p>
+  </div>
+</dialog>`);
+$('showabout').onclick=()=>{$('about').showModal();$('about').querySelector('.scroll').scrollTop=0};
 document.body.insertAdjacentHTML('beforeend',`
 <dialog id="chunkview">
   <div class="bar"><h2>Grounding source</h2><label><input type="checkbox" id="onlyused"> Only the grounding chunks</label><span id="chunknote"></span><button data-close>Close (Esc)</button></div>

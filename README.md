@@ -31,7 +31,7 @@ Without `--step` the script runs straight through. On the page, **Pause motion**
 
 ## Web version (Vercel)
 
-`graph_demo_interactive.py` runs the demo once and writes a static site to `public/`. Visitors see the graph and the question, then press Enter (or **Next step**) to move through the retrieval, E (or **Run to end**) to play all remaining steps at once, and R to restart. **Grounding source** lists every record, sortable by column, and which ones were selected as grounding context; **Similarity matrix** shows the cosine similarity of every pair, with graph edges outlined. No Python runs on Vercel.
+`graph_demo_interactive.py` runs the demo once and writes a static site to `public/`. Visitors see the graph and the question, then press Enter (or **Next step**) to move through the retrieval, E (or **Run to end**) to play all remaining steps at once, and R to restart. **About Graphrag Zero** explains the approach and links to Microsoft Research. **Grounding source** lists every record, sortable by column, and which ones were selected as grounding context; **Similarity matrix** shows the cosine similarity of every pair, with graph edges outlined. No Python runs on Vercel.
 
 ```powershell
 .\.venv\Scripts\python graph_demo_interactive.py   # rebuild after changing chunks, script or viewer
