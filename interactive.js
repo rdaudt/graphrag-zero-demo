@@ -38,7 +38,7 @@ document.body.insertAdjacentHTML('afterbegin',`<div id="top">
   <div id="notice"></div>
   <div id="controls">
     <button id="forward">Next step (Enter)</button><button id="toend">Run to end (E)</button><button id="restart">Restart (R)</button><button id="showchunks">Grounding source</button><button id="showmatrix">Similarity matrix</button><span id="hint"></span>
-    <span id="note">Synthetic data. Not affiliated with WorkSafeBC.</span>
+    <span id="note">Synthetic data. Not a WorkSafeBC app.</span>
   </div>
 </div>`);
 $('top').insertBefore($('now'),$('controls'));
