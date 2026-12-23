@@ -4,7 +4,7 @@ It runs graph_demo.py, records every viz() step instead of sending it to the loc
 question in questions.py the same way, and writes
   public/events.json  the pre-computed steps: the graph once, then one walkthrough per question
   public/matrix.json  cosine similarity of every pair of chunks, for the matrix viewer
-  public/index.html   viewer.html, with interactive.js and tour.js replacing the polling of viewer.py
+  public/index.html   viewer.html, with interactive.js, tour.js and theme.js replacing the polling of viewer.py
 Commit public/ and Vercel serves it as-is. Rerun after changing the chunks, the script or the viewer."""
 import json
 import runpy
@@ -40,7 +40,7 @@ for question in QUESTIONS:
 
 page = (ROOT / "viewer.html").read_text(encoding="utf-8")
 assert page.count("tick();poll();") == 1, "viewer.html changed: update this build script"
-script = "\n".join((ROOT / name).read_text(encoding="utf-8") for name in ("interactive.js", "tour.js"))
+script = "\n".join((ROOT / name).read_text(encoding="utf-8") for name in ("interactive.js", "tour.js", "theme.js"))
 page = page.replace("tick();poll();", "tick();\n" + script)
 
 OUT.mkdir(exist_ok=True)

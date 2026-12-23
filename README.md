@@ -67,5 +67,5 @@ Plain search returns the 7 chunks most similar to the question. Graph search sta
 | `graph_demo.py` | Graph construction and retrieval |
 | `viz.py` | Sends each step to the viewer |
 | `viewer.py`, `viewer.html` | Local web page that draws the steps |
-| `graph_demo_interactive.py`, `interactive.js`, `tour.js` (guided run) | Build the static web version |
+| `graph_demo_interactive.py`, `interactive.js`, `tour.js` (guided run), `theme.js` (optional Christmas theme) | Build the static web version |
 | `public/`, `vercel.json` | The built site and its Vercel settings |
