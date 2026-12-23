@@ -213,7 +213,7 @@ $('restart').onclick=restart;
 $('toend').onclick=toEnd;
 addEventListener('keydown',e=>{
   if(e.ctrlKey||e.metaKey||e.altKey||document.querySelector('dialog[open]'))return;
-  if(e.key==='Enter'){e.preventDefault();if(!e.repeat)forward()}
+  if(e.key==='Enter'&&!inSettings(e)){e.preventDefault();if(!e.repeat)forward()}
   if(e.key==='r'||e.key==='R')restart();
   if(e.key==='e'||e.key==='E')toEnd();
 });
@@ -244,13 +244,17 @@ function choose(){
   $('picker').blur();  // so that Enter, E and R drive the walkthrough again
 }
 $('picker').onchange=choose;
+// focus is dropped after a mouse change, so that Enter drives the walkthrough again; keyboard users keep theirs
+let byMouse=false;
+$('settings').addEventListener('pointerdown',()=>byMouse=true);
+$('settings').addEventListener('keydown',()=>byMouse=false);
 // a finished walkthrough is replayed at once, so the effect of a change shows without stepping again
 function change(){
   if(!steps.length)return;
   const finished=at>=steps.length,y=scrollY;
   load();
   if(finished){while(at<steps.length)play();$('notice').textContent=notice();hint();scrollTo({top:y,behavior:'instant'})}
-  document.activeElement.blur();
+  if(byMouse)document.activeElement.blur();
 }
 $('seedk').onchange=$('maxchunks').onchange=$('percommunity').onchange=change;
 $('defaults').onclick=()=>{showSettings(DEFAULTS);change()};
