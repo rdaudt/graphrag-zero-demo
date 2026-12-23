@@ -21,7 +21,7 @@ For the live demo: open the viewer in VS Code's Simple Browser (or a second scre
 
 ## Web version
 
-`graph_demo_interactive.py` runs `graph_demo.py` with `viz` stubbed to record events, then writes `public/` (committed, served statically by Vercel; never edit it by hand). `public/index.html` is `viewer.html` with `interactive.js` in place of the polling. The web version's questions and their end-of-walkthrough notes are in `questions.py`; the build fails if a note no longer matches the results. Rebuild after changing `questions.py`, `chunks.py`, `graph_demo.py`, `viewer.html` or `interactive.js`.
+`graph_demo_interactive.py` runs `graph_demo.py` with `viz` stubbed to record events, then writes `public/` (committed, served statically by Vercel; never edit it by hand). `public/index.html` is `viewer.html` with `interactive.js` (step player) and `tour.js` (guided run, which describes each event kind) in place of the polling. The web version's questions and their end-of-walkthrough notes are in `questions.py`; the build fails if a note no longer matches the results. Rebuild after changing `questions.py`, `chunks.py`, `graph_demo.py`, `viewer.html`, `interactive.js` or `tour.js`.
 
 ## Architecture
 

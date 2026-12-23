@@ -35,7 +35,7 @@ Without `--step` the script runs straight through. On the page, **Pause motion**
 
 ## Web version (Vercel)
 
-`graph_demo_interactive.py` runs the demo once and writes a static site to `public/`. Visitors see the graph, pick a question, then press Enter (or **Next step**) to move through the retrieval, E (or **Run to end**) to play all remaining steps at once, and R to restart. **About Graphrag Zero** explains the approach and links to Microsoft Research. **Grounding source** lists every record, sortable by column, and which ones were selected as grounding context; **Similarity matrix** shows the cosine similarity of every pair, with graph edges outlined. No Python runs on Vercel.
+`graph_demo_interactive.py` runs the demo once and writes a static site to `public/`. Visitors see the graph and pick a question. **Guided run** walks them through it, highlighting each thing on screen and explaining it. Or they can press Enter (or **Next step**) to move through the retrieval, E (or **Run to end**) to play all remaining steps at once, and R to restart. **About Graphrag Zero** explains the approach and links to Microsoft Research. **Grounding source** lists every record, sortable by column, and which ones were selected as grounding context; **Similarity matrix** shows the cosine similarity of every pair, with graph edges outlined. No Python runs on Vercel.
 
 ```powershell
 .\.venv\Scripts\python graph_demo_interactive.py   # rebuild after changing chunks, questions, script or viewer
@@ -67,5 +67,5 @@ Plain search returns the 7 chunks most similar to the question. Graph search sta
 | `graph_demo.py` | Graph construction and retrieval |
 | `viz.py` | Sends each step to the viewer |
 | `viewer.py`, `viewer.html` | Local web page that draws the steps |
-| `graph_demo_interactive.py`, `interactive.js` | Build the static web version |
+| `graph_demo_interactive.py`, `interactive.js`, `tour.js` (guided run) | Build the static web version |
 | `public/`, `vercel.json` | The built site and its Vercel settings |
