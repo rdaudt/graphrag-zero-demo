@@ -129,9 +129,11 @@ $('svg').ondblclick=e=>{
 // force layout: nodes repel, edges pull, everything drifts to the centre
 function tick(){
   const box=$('svg').getBoundingClientRect(),list=Object.values(nodes);
+  // the pull to the centre is set so that the cloud settles into an ellipse (half-axes rx, ry) inside the box
+  const rx=box.width*.45,ry=box.height*.42,pull=2*180*list.length/(rx+ry);
   for(const a of list){
     if(!paused&&!a.pinned){
-    let dx=(box.width/2-a.x)*.018,dy=(box.height/2-a.y)*.03;
+    let dx=(box.width/2-a.x)*pull/rx,dy=(box.height/2-a.y)*pull/ry;
     for(const b of list)if(a!==b){const x=a.x-b.x,y=a.y-b.y,d=Math.max(x*x+y*y,100);dx+=x*180/d;dy+=y*180/d}
     for(const e of Object.values(edges)){
       const o=nodes[e.a]===a?nodes[e.b]:nodes[e.b]===a?nodes[e.a]:null;
