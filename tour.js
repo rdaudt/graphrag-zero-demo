@@ -56,7 +56,7 @@ function describe(n){
     const top=byScore.slice(0,3);
     return {title:'Every chunk is compared with the question',at:()=>top.map(circle),peek:top,text:[
       'The closest are '+top.map(t=>name(t)+' ('+scores[t].toFixed(2)+')').join(', ')+'.',
-      'Plain search would stop here and return the closest '+runs[$('picker').selectedIndex].steps.at(-1).plain.length+'. Graph search uses only the closest 2 as starting points, then follows their links.']};
+      'Plain search would stop here and return the closest '+steps.at(-1).plain.length+'. Graph search uses only the closest '+(settings().seedK>1?settings().seedK+' as starting points':'one as its starting point')+', then follows their links.']};
   }
   if(e.kind==='seed')return {title:'Starting point: '+name(e.id),at:()=>[circle(e.id)],text:[
     'This chunk is number '+(byScore.indexOf(e.id)+1)+' for closeness to the question, with a score of '+scores[e.id].toFixed(3)+'.',chunk(e.id),
@@ -80,6 +80,7 @@ function describe(n){
     return {title:'Selected: '+name(e.id),at:()=>[circle(e.id)],row:e.id,text:[
       'Pick '+count+' of '+all+'.',chunk(e.id),
       best?'It is the highest-ranked candidate in its community. Taking the best of each community first stops one topic from crowding out the rest.'
+          :e.why==='highest score left'?'Communities are being ignored, so this is simply the highest-ranked candidate not yet picked.'
           :'Each community among the candidates already has its best chunk in, so this one fills a remaining place by score.']};
   }
   const graphOnly=e.selected.filter(x=>!e.plain.includes(x)),plainOnly=e.plain.filter(x=>!e.selected.includes(x));
@@ -88,7 +89,7 @@ function describe(n){
     'Only graph search returned: '+list(graphOnly)+'.',
     'Only plain search returned: '+list(plainOnly)+'.',
     ...(left.length?['Candidates left out because the budget was full: '+list(left)+'.']:[]),
-    runs[$('picker').selectedIndex].notice]};
+    notice()]};
 }
 
 function show(n){
