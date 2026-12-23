@@ -200,6 +200,10 @@ document.body.insertAdjacentHTML('beforeend',`
     </ul>
     <h3>What this demo does</h3>
     <p>It links each chunk to its most similar neighbours, groups them into communities, starts from the best matches to the question, follows their links one step, and picks the chunks to return. Microsoft's article does not describe its construction steps, so do not read this as how their implementation works. The data is synthetic and the question was tuned to show the effect.</p>
+    <p>This demo answers <b>a single, hard-coded question</b>. You cannot type your own. The steps you see were computed ahead of time.</p>
+    <h3>Source code</h3>
+    <p>The backend code, which creates the graph from the grounding source, is in the repository: <a href="https://github.com/rdaudt/graphrag-zero-demo" target="_blank" rel="noopener">github.com/rdaudt/graphrag-zero-demo</a>. The grounding source is in <code>chunks.py</code>, and graph construction and retrieval are in <code>graph_demo.py</code>.</p>
+    <h3>Further reading</h3>
     <p><a href="https://www.microsoft.com/en-us/research/story/the-evolution-of-graphrag-advancing-systems-and-evaluation-together/" target="_blank" rel="noopener">Microsoft Research: The evolution of GraphRAG</a></p>
   </div>
 </dialog>`);
