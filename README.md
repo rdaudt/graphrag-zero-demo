@@ -1,8 +1,10 @@
 # Graph RAG live demo
 
-A step-by-step demo of graph-guided retrieval with no LLM calls. It embeds 100 short records, links similar ones into a graph, groups them into communities, and answers a question by following edges from the best matches. A browser page shows each step and compares the result with plain semantic search.
+A step-by-step demo of graph-guided retrieval with no LLM calls. It embeds 100 short records, links similar ones into a graph, groups them into communities, and retrieves context for a question by following edges from the best matches. A browser page shows each step and compares the result with plain semantic search. It only retrieves: no answer is generated.
 
-**The sample data is synthetic.** The topics are modelled on what WorkSafeBC publishes about, but every employer, person, incident, record and number is invented. It is not WorkSafeBC data or guidance, and the question was tuned so that the graph finds evidence plain search misses.
+It is an independent, simplified illustration of the idea behind Microsoft's [GraphRAG Zero](https://www.microsoft.com/en-us/research/story/the-evolution-of-graphrag-advancing-systems-and-evaluation-together/). It uses no proprietary Microsoft code and is not affiliated with or endorsed by Microsoft.
+
+**The sample data is synthetic.** The topics are modelled on what WorkSafeBC publishes about, but every employer, person, incident, record and number is invented. It is not WorkSafeBC data or guidance. Some records were written so that the graph helps with the first question.
 
 ## Setup
 
@@ -14,7 +16,9 @@ py -3.12 -m venv .venv
 .\.venv\Scripts\python graph_demo.py   # the first run downloads the embedding model
 ```
 
-## Run
+## Run locally
+
+The local viewer walks through the first question, the one in `graph_demo.py`.
 
 1. In its own terminal, start the viewer and leave it running: `.\.venv\Scripts\python viewer.py`
 2. Open http://127.0.0.1:8765 in a browser, or in VS Code with **Browser: Open Integrated Browser**.
@@ -31,10 +35,10 @@ Without `--step` the script runs straight through. On the page, **Pause motion**
 
 ## Web version (Vercel)
 
-`graph_demo_interactive.py` runs the demo once and writes a static site to `public/`. Visitors see the graph and the question, then press Enter (or **Next step**) to move through the retrieval, E (or **Run to end**) to play all remaining steps at once, and R to restart. **About Graphrag Zero** explains the approach and links to Microsoft Research. **Grounding source** lists every record, sortable by column, and which ones were selected as grounding context; **Similarity matrix** shows the cosine similarity of every pair, with graph edges outlined. No Python runs on Vercel.
+`graph_demo_interactive.py` runs the demo once and writes a static site to `public/`. Visitors see the graph, pick a question, then press Enter (or **Next step**) to move through the retrieval, E (or **Run to end**) to play all remaining steps at once, and R to restart. **About Graphrag Zero** explains the approach and links to Microsoft Research. **Grounding source** lists every record, sortable by column, and which ones were selected as grounding context; **Similarity matrix** shows the cosine similarity of every pair, with graph edges outlined. No Python runs on Vercel.
 
 ```powershell
-.\.venv\Scripts\python graph_demo_interactive.py   # rebuild after changing chunks, script or viewer
+.\.venv\Scripts\python graph_demo_interactive.py   # rebuild after changing chunks, questions, script or viewer
 .\.venv\Scripts\python -m http.server 8790 -d public   # preview at http://127.0.0.1:8790
 ```
 
@@ -42,16 +46,26 @@ Commit `public/`, then import the GitHub repository in Vercel. `vercel.json` alr
 
 ## What to look for
 
-The question is how a worker at a sawmill lost two fingertips, and whether there was any earlier warning. Both searches return 7 chunks.
+Plain search returns the 7 chunks most similar to the question. Graph search starts from the 2 best matches, follows their edges one step, and returns up to 7. The graph does not always help, and the web version's questions (in `questions.py`) show the range:
 
-- Both find the incident (`INC-204`) and the investigation (`INV-204`).
-- Only graph search finds the earlier warning (`MIN-019`) and the bypassed limit switch (`WO-881`), by following edges from the investigation.
+| Question about | Graph search compared with plain search |
+|---|---|
+| Alder Ridge fingertips | Helps: finds the earlier warning (`MIN-019`) and the jumper on the limit switch (`WO-881`) |
+| Drywall removal at a school | Helps: finds the asbestos survey rule (`GUIDE-020`), with some noise |
+| Whether the CH-3 chipper is safe | Mixed: adds the jumper but drops the injury report |
+| Clearing a jammed machine | Adds little |
+| Silica dust | Adds nothing |
+| Employer premiums | Adds little |
+| Heat stress | Does worse: misses the heat stroke incident |
 
 ## Files
 
 | File | Contents |
 |---|---|
 | `chunks.py` | The 100 sample records |
+| `questions.py` | The web version's questions and their notes |
 | `graph_demo.py` | Graph construction and retrieval |
 | `viz.py` | Sends each step to the viewer |
 | `viewer.py`, `viewer.html` | Local web page that draws the steps |
+| `graph_demo_interactive.py`, `interactive.js` | Build the static web version |
+| `public/`, `vercel.json` | The built site and its Vercel settings |

@@ -131,7 +131,9 @@ tick();
 // Web version: the visitor sets the pace. Inlined into public/index.html by graph_demo_interactive.py.
 document.head.insertAdjacentHTML('beforeend',`<style>
   #top{position:sticky;top:0;z-index:1;background:#fff;border-bottom:1px solid #d8dee4}
-  #question{padding:10px 14px;font-size:18px;font-weight:600;background:#fff8c5}
+  #question{display:flex;gap:10px;align-items:center;padding:10px 14px;font-size:18px;font-weight:600;background:#fff8c5}
+  #picker{flex:1;min-width:0;padding:4px;font:600 16px system-ui,sans-serif}
+  #notice{padding:8px 14px;background:#ddf4ff;font-weight:600}#notice:empty{display:none}
   #controls{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:8px 14px}
   #controls button{padding:7px 14px;font:600 14px system-ui,sans-serif;cursor:pointer}
   #note{margin-left:auto;font-size:12px;color:#57606a}
@@ -159,7 +161,8 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 </style>`);
 document.body.insertAdjacentHTML('afterbegin',`<div id="top">
   <div id="title"><h1>Exploration of MS Graphrag Zero</h1><button id="showabout">About Graphrag Zero</button></div>
-  <div id="question">Loading...</div>
+  <div id="question"><label for="picker">Question:</label><select id="picker"><option>Loading...</option></select></div>
+  <div id="notice"></div>
   <div id="controls">
     <button id="forward">Next step (Enter)</button><button id="toend">Run to end (E)</button><button id="restart">Restart (R)</button><button id="showchunks">Grounding source</button><button id="showmatrix">Similarity matrix</button><span id="hint"></span>
     <span id="note">Synthetic data. Not affiliated with WorkSafeBC.</span>
@@ -183,6 +186,7 @@ document.body.insertAdjacentHTML('beforeend',`
     </table>
     <p>An earlier variant, LazyGraphRAG, moved the LLM work from indexing to query time. That cut indexing cost sharply, but queries could be too slow for interactive use, which GraphRAG Zero addresses.</p>
     <h3>The value it brings</h3>
+    <p>These are Microsoft's claims and results for GraphRAG Zero, not measurements of this demo.</p>
     <ul>
       <li><b>Cheap to index</b>, so it is practical for large or frequently changing collections.</li>
       <li><b>Fast:</b> Microsoft reports 0.93 seconds on average to prepare context, not counting answer generation.</li>
@@ -199,10 +203,18 @@ document.body.insertAdjacentHTML('beforeend',`
       <li>Compliance and audit, to trace a finding to related policies and past cases.</li>
     </ul>
     <h3>What this demo does</h3>
-    <p>It links each chunk to its most similar neighbours, groups them into communities, starts from the best matches to the question, follows their links one step, and picks the chunks to return. Microsoft's article does not describe its construction steps, so do not read this as how their implementation works. The data is synthetic and the question was tuned to show the effect.</p>
-    <p>This demo answers <b>a single, hard-coded question</b>. You cannot type your own. The steps you see were computed ahead of time.</p>
+    <p>It only retrieves: it selects the chunks an LLM would be given, and does not write an answer.</p>
+    <ul>
+      <li><b>Graph:</b> each of the 100 chunks is linked to up to two of its most similar neighbours (more if others pick it), and the chunks are grouped into communities.</li>
+      <li><b>Graph search:</b> starts from the 2 best matches to the question, follows their links one step, and returns up to 7 chunks.</li>
+      <li><b>Plain search:</b> returns the 7 chunks most similar to the question, so you can compare the two.</li>
+    </ul>
+    <p>Microsoft's article does not describe its construction steps, so do not read this as how their implementation works.</p>
+    <h3>When the graph helps, and when it does not</h3>
+    <p>You can choose from <b>a fixed, hard-coded list of questions</b>; you cannot type your own. The graph helps most when the evidence you need is linked to a good match but worded unlike the question. It adds little when the good matches are already the whole answer, and it can do worse when links lead away from the topic. The list includes all of these, with a note at the end of each walkthrough.</p>
+    <p>The data is synthetic, and some of it was written so that the graph helps with the first question. The notes are our own reading of the results, and the steps were computed ahead of time.</p>
     <h3>Source code</h3>
-    <p>The backend code, which creates the graph from the grounding source, is in the repository: <a href="https://github.com/rdaudt/graphrag-zero-demo" target="_blank" rel="noopener">github.com/rdaudt/graphrag-zero-demo</a>. The grounding source is in <code>chunks.py</code>, and graph construction and retrieval are in <code>graph_demo.py</code>.</p>
+    <p>The backend code, which creates the graph from the grounding source, is in the repository (it runs ahead of time, not while you use this page): <a href="https://github.com/rdaudt/graphrag-zero-demo" target="_blank" rel="noopener">github.com/rdaudt/graphrag-zero-demo</a>. The grounding source is in <code>chunks.py</code>, graph construction and retrieval are in <code>graph_demo.py</code>, and the questions are in <code>questions.py</code>.</p>
     <h3>Further reading</h3>
     <p><a href="https://www.microsoft.com/en-us/research/story/the-evolution-of-graphrag-advancing-systems-and-evaluation-together/" target="_blank" rel="noopener">Microsoft Research: The evolution of GraphRAG</a></p>
   </div>
@@ -298,7 +310,7 @@ $('showmatrix').onclick=()=>{
   if(!drawn){drawn=true;drawMatrix().catch(err=>{console.error(err);drawn=false;$('matrixbody').textContent='Could not load the matrix. Close and try again.'})}
 };
 
-let steps=[],at=0;
+let steps=[],at=0,setup=[],runs=[];
 function play(){const e=steps[at++];on[e.kind](e)}
 function hint(){
   const over=at>=steps.length;
@@ -310,6 +322,7 @@ let start=0;  // index of the first retrieval step
 function forward(){
   if(at>=steps.length)return;
   const e=steps[at];play();hint();
+  if(e.kind==='done')$('notice').textContent=runs[$('picker').selectedIndex].notice;
   if(e.kind==='done')$('compare').scrollIntoView({behavior:'smooth',block:'end'});
 }
 // plays every remaining step at once
@@ -317,7 +330,7 @@ function toEnd(){while(at<steps.length)forward()}
 // back to the built graph, keeping its layout
 function restart(){
   if(!steps.length)return;
-  at=start;on.query(steps[start]);
+  at=start;on.query(steps[start]);$('notice').textContent='';
   for(const n of Object.values(nodes))n.g.setAttribute('class','');
   say('Graph built. Retrieval has not started yet.');hint();scrollTo({top:0,behavior:'smooth'});
 }
@@ -330,12 +343,20 @@ addEventListener('keydown',e=>{
   if(e.key==='r'||e.key==='R')restart();
   if(e.key==='e'||e.key==='E')toEnd();
 });
+// switching question keeps the graph and starts its walkthrough from the beginning
+function choose(){
+  steps=setup.concat(runs[$('picker').selectedIndex].steps);
+  restart();
+  $('picker').blur();  // so that Enter, E and R drive the walkthrough again
+}
+$('picker').onchange=choose;
 fetch('events.json').then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(data=>{
-  steps=data;
-  start=steps.findIndex(e=>e.kind==='query');
+  setup=data.setup;runs=data.runs;
+  $('picker').replaceChildren(...runs.map((run,i)=>new Option((i+1)+'. '+run.steps[0].text)));
+  steps=setup.concat(runs[0].steps);
+  start=setup.length;
   while(at<start)play();
-  $('question').textContent='Question: '+steps[start].text;
   hint();
-}).catch(err=>{console.error(err);$('question').textContent='Could not load the demo data. Reload the page to try again.'});
+}).catch(err=>{console.error(err);$('picker').options[0].text='Could not load the demo data. Reload the page to try again.'});
 
 </script>
