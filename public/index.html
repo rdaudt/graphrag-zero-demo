@@ -10,7 +10,8 @@
   circle{stroke-width:1.5;stroke:#fff;r:6px}
   g text{display:none;font-size:12px;paint-order:stroke;stroke:#fff;stroke-width:4px}
   g[class]:not([class='']) text{display:block}g[class]:not([class='']) circle{r:11px}
-  #edges text{display:inline}  /* similarity numbers: not node labels, so never hidden */
+  #weights text{display:inline;pointer-events:none}  /* similarity numbers: not node labels, so never hidden */
+  #nodes g{cursor:grab;touch-action:none}
   .seed circle{stroke:#e8890c;stroke-width:5}.neighbor circle{stroke:#e8890c;stroke-dasharray:5 3}
   .selected circle{stroke:#1a7f37;stroke-width:5;stroke-dasharray:none}
   .excluded circle{stroke:#cf222e;stroke-width:4;stroke-dasharray:4 3}.excluded{opacity:.5}
@@ -26,7 +27,7 @@
 </style>
 <div id="now">Waiting for the script...</div>
 <button id="pause" title="Space">Pause motion</button>
-<svg id="svg"><g id="edges"></g><g id="nodes"></g></svg>
+<svg id="svg"><g id="edges"></g><g id="nodes"></g><g id="weights"></g></svg>
 <div id="compare"></div>
 <table><thead><tr><th>Node</th><th>Chunk</th><th>Query score</th><th>Hop score</th><th>Status</th></tr></thead><tbody id="rows"></tbody></table>
 <script>
@@ -36,7 +37,7 @@ const make=(tag,parent,attrs={})=>{const e=document.createElementNS('http://www.
 let nodes={},edges={},run=-1,next=0,queue=[];
 const key=(a,b)=>Math.min(a,b)+'-'+Math.max(a,b);
 const label=text=>text.split(':')[0];
-function reset(){nodes={};edges={};for(const id of ['edges','nodes','rows','compare'])$(id).replaceChildren()}
+function reset(){nodes={};edges={};for(const id of ['edges','nodes','weights','rows','compare'])$(id).replaceChildren()}
 // table rows are created only for chunks that retrieval touches
 function row(n){
   if(!n.cells){
@@ -53,12 +54,13 @@ const on={
     const box=$('svg').getBoundingClientRect();
     e.nodes.forEach((text,id)=>{
       const g=make('g',$('nodes')),c=make('circle',g,{r:6,fill:'#d0d7de'}),t=make('text',g,{y:25});
+      make('rect',g,{x:-13,y:-13,width:26,height:26,fill:'transparent'});  // a larger area to grab
       t.textContent=label(text);make('title',g).textContent=text;
       const a=id*2.4,r=Math.sqrt((id+.5)/e.nodes.length)*.45;
       nodes[id]={g,c,t,text,x:box.width*(.5+r*Math.cos(a)),y:box.height*(.5+r*Math.sin(a))};
     });
     for(const [a,b,w] of e.edges){
-      const l=make('line',$('edges'),{'stroke-width':.5+2*w}),t=make('text',$('edges'),{class:'w'});
+      const l=make('line',$('edges'),{'stroke-width':.5+2*w}),t=make('text',$('weights'),{class:'w'});
       edges[key(a,b)]={a,b,w,l,t};
     }
     e.communities.forEach((members,cid)=>members.forEach(i=>nodes[i].c.setAttribute('fill',COLORS[cid%COLORS.length])));
@@ -97,11 +99,36 @@ function togglePause(){paused=!paused;$('pause').textContent=paused?'Resume moti
 $('pause').onclick=togglePause;
 addEventListener('keydown',e=>{if(e.code==='Space'&&!document.querySelector('dialog[open]')){e.preventDefault();if(!e.repeat)togglePause()}});
 addEventListener('keyup',e=>{if(e.code==='Space'&&!document.querySelector('dialog[open]'))e.preventDefault()});  // a focused button would toggle twice
+// drag a node to move it; it stays where it is dropped until it is double-clicked
+const nodeAt=e=>Object.values(nodes).find(n=>n.g===e.target.closest('#nodes > g'));
+let dragged=null;
+$('nodes').onpointerdown=e=>{
+  const n=e.button===0&&nodeAt(e);
+  if(!n)return;
+  e.preventDefault();
+  dragged={n,dx:e.clientX-n.x,dy:e.clientY-n.y};
+  $('nodes').setPointerCapture(e.pointerId);
+};
+$('nodes').onpointermove=e=>{
+  if(!dragged)return;
+  const {n,dx,dy}=dragged,box=$('svg').getBoundingClientRect();
+  const x=e.clientX-dx,y=e.clientY-dy;
+  if(!n.pinned&&Math.hypot(x-n.x,y-n.y)<3)return;  // a click is not a drag
+  n.pinned=true;
+  n.x=Math.min(box.width-10,Math.max(10,x));n.y=Math.min(box.height-10,Math.max(10,y));
+};
+$('nodes').onpointerup=$('nodes').onpointercancel=()=>{dragged=null};
+// pointer capture makes the whole group the target of a double-click, so look up what is under it
+$('svg').ondblclick=e=>{
+  const g=document.elementFromPoint(e.clientX,e.clientY)?.closest('#nodes > g');
+  const n=g&&Object.values(nodes).find(x=>x.g===g);
+  if(n)n.pinned=false;
+};
 // force layout: nodes repel, edges pull, everything drifts to the centre
 function tick(){
   const box=$('svg').getBoundingClientRect(),list=Object.values(nodes);
   for(const a of list){
-    if(!paused){
+    if(!paused&&!a.pinned){
     let dx=(box.width/2-a.x)*.018,dy=(box.height/2-a.y)*.03;
     for(const b of list)if(a!==b){const x=a.x-b.x,y=a.y-b.y,d=Math.max(x*x+y*y,100);dx+=x*180/d;dy+=y*180/d}
     for(const e of Object.values(edges)){

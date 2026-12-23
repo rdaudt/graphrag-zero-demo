@@ -25,7 +25,7 @@ The local viewer walks through the first question, the one in `graph_demo.py`.
 3. In a second terminal: `.\.venv\Scripts\python graph_demo.py --step`
 4. Press Enter to advance. The graph appears first, then retrieval: seeds, neighbours, ranking, selection and the comparison.
 
-Without `--step` the script runs straight through. On the page, **Pause motion** or the Space bar freezes the graph layout.
+Without `--step` the script runs straight through. On the page, **Pause motion** or the Space bar freezes the graph layout. Drag a node to move it; it stays put until you double-click it.
 
 ### Stepping in the VS Code debugger instead
 
