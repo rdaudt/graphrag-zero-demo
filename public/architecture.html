@@ -6,8 +6,48 @@
      (see architecture.py) and fills the "data" block. Write parameter values as {top_k} and the like. -->
 <style>
   body{margin:0;background:#fff;color:#1b1f24;font:15px system-ui,sans-serif}
+  header{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid #d8dee4;position:sticky;top:0;background:#fff;z-index:3}
+  h1{margin:0 auto 0 0;font-size:21px}
+  header button,header a{padding:7px 14px;font:600 14px system-ui,sans-serif;cursor:pointer;border:1px solid #8c959f;border-radius:6px;background:#f6f8fa;color:#1b1f24;text-decoration:none}
+  header button[aria-pressed=true]{background:#1b1f24;color:#fff}
+  #hint{margin:0;padding:8px 14px;background:#fff8c5;font-weight:600}
+  #diagram{position:relative;max-width:760px;margin:0 auto;padding:12px}
+  section{border:1px solid #d8dee4;border-radius:10px;background:#f6f8fa;margin-bottom:44px;padding:8px 14px 22px}
+  section h2{margin:0 0 14px;font-size:14px;color:#57606a}
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:54px 36px}
+  .node{position:relative;z-index:1}
+  .node>button{width:100%;padding:10px 6px;font:600 14px system-ui,sans-serif;cursor:pointer;border:2px solid #8c959f;border-radius:8px;background:#fff;color:#1b1f24}
+  svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+  path.line{fill:none;stroke:#8c959f;stroke-width:1.5}
+  path.hit{fill:none;stroke:transparent;stroke-width:14;pointer-events:stroke;cursor:pointer}
+  .label{position:absolute;z-index:2;transform:translate(-50%,-50%);white-space:nowrap}
+  .label,.chip{padding:2px 8px;font:12px system-ui,sans-serif;cursor:pointer;border:1px solid #d8dee4;border-radius:10px;background:#fff;color:#57606a}
+  .chip{display:none;margin:4px 4px 0 0}
+  button:focus-visible,a:focus-visible{outline:3px solid #0969da;outline-offset:2px}
+  .on{border-color:#e8890c!important;box-shadow:0 0 0 3px #e8890c55}
+  path.line.on{stroke:#e8890c;stroke-width:3;box-shadow:none}
+  aside{position:fixed;z-index:4;right:0;top:0;bottom:0;width:360px;overflow:auto;box-sizing:border-box;padding:14px 18px;background:#fff;border-left:1px solid #8c959f;line-height:1.45}
+  aside h2{margin:0 0 8px;font-size:18px}aside h3{margin:14px 0 4px;font-size:13px;color:#57606a;text-transform:uppercase}
+  aside ul{margin:0;padding-left:18px}aside pre{margin:0;padding:8px;background:#f6f8fa;border-radius:6px;font-size:12px;white-space:pre-wrap;overflow-wrap:anywhere}
+  aside .close{float:right;cursor:pointer;padding:4px 10px}
+  aside[hidden]{display:none}
+  body.open{padding-right:360px}
+  @media(max-width:699px){
+    body.open{padding-right:0;padding-bottom:55vh}
+    aside{top:auto;left:0;width:auto;height:55vh;border-left:0;border-top:2px solid #8c959f}
+    header{position:static}h1{width:100%}
+    .grid{grid-template-columns:1fr;gap:14px}.node{grid-area:auto!important}
+    svg,.label{display:none}.chip{display:inline-block}
+  }
 </style>
-<ul id="list"></ul>
+<header>
+  <h1>How Graphrag Zero works</h1>
+  <span id="views" role="group" aria-label="View"></span>
+  <a href="./">Back to the demo</a>
+</header>
+<p id="hint">Choose a component or an arrow to see what it does and what passes through it.</p>
+<main id="diagram"></main>
+<aside id="panel" hidden aria-live="polite"></aside>
 <script type="application/json" id="spec">
 {
  "views": [
@@ -20,83 +60,83 @@
    {"id": "browser", "label": "Browser"}]}
  ],
  "nodes": [
-  {"id": "chunks", "view": "web", "lane": "build", "label": "Corpus",
+  {"id": "chunks", "at": [1, 2], "view": "web", "lane": "build", "label": "Corpus",
    "does": "Holds the 100 synthetic workplace-safety records. Each record is one chunk and becomes one node; nothing is split further.",
    "inputs": ["Written by hand"], "outputs": ["A list of 100 strings"], "params": [],
    "refs": [{"file": "chunks.py", "find": "chunks = ["}]},
-  {"id": "embed", "view": "web", "lane": "build", "label": "Embed",
+  {"id": "embed", "at": [2, 2], "view": "web", "lane": "build", "label": "Embed",
    "does": "Turns every chunk into a unit-length vector with the {model} sentence model. No language-model calls.",
    "inputs": ["The 100 chunks"], "outputs": ["100 vectors of 384 numbers"], "params": ["model"],
    "refs": [{"file": "graph_demo.py", "find": "embeddings = embedder.encode("}]},
-  {"id": "similarity", "view": "web", "lane": "build", "label": "Similarity",
+  {"id": "similarity", "at": [3, 2], "view": "web", "lane": "build", "label": "Similarity",
    "does": "Computes the cosine similarity of every pair of chunks.",
    "inputs": ["The vectors"], "outputs": ["A 100 by 100 matrix"], "params": [],
    "refs": [{"file": "graph_demo.py", "find": "sim_matrix = cosine_similarity("}]},
-  {"id": "topk", "view": "web", "lane": "build", "label": "Top-k graph",
+  {"id": "topk", "at": [4, 2], "view": "web", "lane": "build", "label": "Top-k graph",
    "does": "Links each chunk to its {top_k} most similar neighbours scoring at least {threshold}. The graph is undirected, so a chunk picked by others has more links. The similarity is the edge weight.",
    "inputs": ["The similarity matrix"], "outputs": ["A weighted graph, one node per chunk"], "params": ["top_k", "threshold"],
    "refs": [{"file": "graph_demo.py", "find": "top_k = "}]},
-  {"id": "louvain", "view": "web", "lane": "build", "label": "Communities",
+  {"id": "louvain", "at": [5, 2], "view": "web", "lane": "build", "label": "Communities",
    "does": "Groups the graph into topical communities with Louvain clustering. The fixed seed {louvain_seed} makes the grouping repeatable.",
    "inputs": ["The weighted graph"], "outputs": ["A community number for every chunk"], "params": ["louvain_seed"],
    "refs": [{"file": "graph_demo.py", "find": "louvain_communities("}]},
-  {"id": "questions", "view": "web", "lane": "build", "label": "Questions",
+  {"id": "questions", "at": [1, 3], "view": "web", "lane": "build", "label": "Questions",
    "does": "The fixed list of questions the web version offers, each with a note shown at the end of its walkthrough. The build fails if a note no longer matches the results.",
    "inputs": ["Written by hand"], "outputs": ["Question text and note"], "params": [],
    "refs": [{"file": "questions.py", "find": "QUESTIONS = ["}]},
-  {"id": "scoring", "view": "web", "lane": "build", "label": "Score and retrieve",
+  {"id": "scoring", "at": [6, 3], "view": "web", "lane": "build", "label": "Score and retrieve",
    "does": "Embeds each question, scores it against every chunk and runs graph retrieval: the {seed_k} best chunks, their neighbours, then up to {max_chunks} selections. Plain search results are kept for comparison.",
    "inputs": ["A question", "The vectors, graph and communities"], "outputs": ["One event per step, including a score per chunk"], "params": ["seed_k", "max_chunks"],
    "refs": [{"file": "graph_demo.py", "find": "def retrieve_graph_zero("}]},
-  {"id": "build", "view": "web", "lane": "build", "label": "Build script",
+  {"id": "build", "at": [7, 2], "view": "web", "lane": "build", "label": "Build script",
    "does": "Runs the demo script, records its steps instead of sending them to the viewer, and writes the files the web page needs. It runs ahead of time on your machine, not on Vercel. It also uses Node to check that retrieve.js gives the same results as the script for every setting the page offers, with the community pass on.",
    "inputs": ["The recorded steps", "The graph and similarity matrix", "The page sources"], "outputs": ["events.json", "matrix.json", "index.html"], "params": [],
    "refs": [{"file": "graph_demo_interactive.py", "find": "for question in QUESTIONS:"}]},
-  {"id": "events_json", "view": "web", "lane": "build", "label": "events.json",
+  {"id": "events_json", "at": [8, 1], "view": "web", "lane": "build", "label": "events.json",
    "does": "The precomputed steps: the graph once, then one walkthrough and note per question.",
    "inputs": ["The build script"], "outputs": ["Graph, communities, neighbour order and per-question scores"], "params": [],
    "refs": [{"file": "graph_demo_interactive.py", "find": "OUT / \"events.json\""}]},
-  {"id": "matrix_json", "view": "web", "lane": "build", "label": "matrix.json",
+  {"id": "matrix_json", "at": [8, 2], "view": "web", "lane": "build", "label": "matrix.json",
    "does": "The similarity of every pair of chunks, rounded to 3 decimals, for the matrix viewer.",
    "inputs": ["The similarity matrix"], "outputs": ["100 rows of 100 numbers"], "params": [],
    "refs": [{"file": "graph_demo_interactive.py", "find": "OUT / \"matrix.json\""}]},
-  {"id": "index_html", "view": "web", "lane": "build", "label": "index.html",
+  {"id": "index_html", "at": [8, 3], "view": "web", "lane": "build", "label": "index.html",
    "does": "The app page: viewer.html with retrieve.js, interactive.js, tour.js and theme.js inlined in place of polling the local viewer.",
    "inputs": ["viewer.html and the four scripts"], "outputs": ["One static page"], "params": [],
    "refs": [{"file": "graph_demo_interactive.py", "find": "OUT / \"index.html\""}]},
-  {"id": "controls", "view": "web", "lane": "browser", "label": "Question and settings",
+  {"id": "controls", "at": [1, 3], "view": "web", "lane": "browser", "label": "Question and settings",
    "does": "The visitor picks a question, the number of starting points (default {seed_k}), the chunk budget (default {max_chunks}) and whether to take the best of each community first.",
    "inputs": ["The visitor's choices"], "outputs": ["A question and retrieval options"], "params": ["seed_k", "max_chunks"],
    "refs": [{"file": "interactive.js", "find": "const settings="}]},
-  {"id": "retrieve_js", "view": "web", "lane": "browser", "label": "retrieve.js",
+  {"id": "retrieve_js", "at": [1, 1], "view": "web", "lane": "browser", "label": "retrieve.js",
    "does": "A JavaScript port of retrieval that reruns in the browser when settings change. A neighbour scores half its own relevance plus half the edge weight. It uses the stored question scores, so no model runs in the browser.",
    "inputs": ["Graph and stored scores", "Retrieval options"], "outputs": ["The same step events the Python script produces"], "params": ["seed_k", "max_chunks"],
    "refs": [{"file": "retrieve.js", "find": "function retrieve("}]},
-  {"id": "player", "view": "web", "lane": "browser", "label": "Step player and tour",
+  {"id": "player", "at": [2, 1], "view": "web", "lane": "browser", "label": "Step player and tour",
    "does": "Plays the events one at a time, or as a guided run that explains each one.",
    "inputs": ["Step events"], "outputs": ["Changes to the graph and tables"], "params": [],
    "refs": [{"file": "interactive.js", "find": "function play("}, {"file": "tour.js", "find": "function startTour("}]},
-  {"id": "graphview", "view": "web", "lane": "browser", "label": "Graph and tables",
+  {"id": "graphview", "at": [3, 1], "view": "web", "lane": "browser", "label": "Graph and tables",
    "does": "Draws the graph and shows the scored chunks and the comparison with plain search.",
    "inputs": ["One event at a time"], "outputs": ["The picture"], "params": [],
    "refs": [{"file": "viewer.html", "find": "const on={"}]},
-  {"id": "matrixview", "view": "web", "lane": "browser", "label": "Similarity matrix viewer",
+  {"id": "matrixview", "at": [2, 2], "view": "web", "lane": "browser", "label": "Similarity matrix viewer",
    "does": "Loads the matrix the first time it is opened and shows it with the graph's edges outlined.",
    "inputs": ["matrix.json"], "outputs": ["A table of similarities"], "params": [],
    "refs": [{"file": "interactive.js", "find": "fetch('matrix.json')"}]},
-  {"id": "local_script", "view": "local", "lane": "script", "label": "graph_demo.py",
+  {"id": "local_script", "at": [1, 2], "view": "local", "lane": "script", "label": "graph_demo.py",
    "does": "Builds the graph from chunks.py and retrieves for one question, live, calling viz() at each step so a presenter can walk through it in a debugger.",
    "inputs": ["chunks.py", "One question"], "outputs": ["viz() calls", "The context chunks, printed"], "params": ["model", "top_k", "threshold", "louvain_seed", "seed_k", "max_chunks"],
    "refs": [{"file": "graph_demo.py", "find": "viz(\"reset\")"}]},
-  {"id": "viz", "view": "local", "lane": "script", "label": "viz.py",
+  {"id": "viz", "at": [2, 2], "view": "local", "lane": "script", "label": "viz.py",
    "does": "Posts each step to the viewer and waits, so the picture is current once the debugger moves on. It ignores connection errors, so the script runs without the viewer.",
    "inputs": ["An event kind and its data"], "outputs": ["An HTTP POST"], "params": [],
    "refs": [{"file": "viz.py", "find": "def viz("}]},
-  {"id": "viewer_py", "view": "local", "lane": "server", "label": "viewer.py",
+  {"id": "viewer_py", "at": [1, 2], "view": "local", "lane": "server", "label": "viewer.py",
    "does": "A separate process that keeps the current run's events in memory. A reset event clears them and starts a new run.",
    "inputs": ["POST /event"], "outputs": ["GET /events", "viewer.html"], "params": [],
    "refs": [{"file": "viewer.py", "find": "def do_POST("}]},
-  {"id": "viewer_html", "view": "local", "lane": "browser", "label": "viewer.html",
+  {"id": "viewer_html", "at": [1, 2], "view": "local", "lane": "browser", "label": "viewer.html",
    "does": "Polls for new events and replays them onto the graph.",
    "inputs": ["GET /events"], "outputs": ["The picture"], "params": [],
    "refs": [{"file": "viewer.html", "find": "/events?run="}]}
@@ -110,7 +150,7 @@
   {"id": "questions>scoring", "view": "web", "from": "questions", "to": "scoring", "label": "question", "passes": "Each question's text", "shape": "string", "sample": "question"},
   {"id": "louvain>scoring", "view": "web", "from": "louvain", "to": "scoring", "label": "communities", "passes": "The graph and community of each chunk", "shape": "in memory", "sample": "community"},
   {"id": "scoring>build", "view": "web", "from": "scoring", "to": "build", "label": "steps", "passes": "The recorded step events", "shape": "a list of events per question", "sample": "ranked"},
-  {"id": "similarity>build", "view": "web", "from": "similarity", "to": "build", "label": "matrix", "passes": "The similarity matrix", "shape": "100 by 100 array", "sample": "matrix_row"},
+  {"id": "similarity>build", "bend": true, "view": "web", "from": "similarity", "to": "build", "label": "matrix", "passes": "The similarity matrix", "shape": "100 by 100 array", "sample": "matrix_row"},
   {"id": "build>events_json", "view": "web", "from": "build", "to": "events_json", "label": "writes", "passes": "The file public/events.json", "shape": "setup events and one run per question", "sample": "events_shape"},
   {"id": "build>matrix_json", "view": "web", "from": "build", "to": "matrix_json", "label": "writes", "passes": "The file public/matrix.json", "shape": "100 rows of 100 numbers", "sample": "matrix_row"},
   {"id": "build>index_html", "view": "web", "from": "build", "to": "index_html", "label": "writes", "passes": "The file public/index.html", "shape": "one HTML page built from these sources", "sample": "page_sources"},
@@ -129,6 +169,144 @@
 </script>
 <script type="application/json" id="data">{"params": {"model": "all-MiniLM-L6-v2", "top_k": 2, "threshold": 0.25, "louvain_seed": 42, "seed_k": 2, "max_chunks": 7}, "samples": {"chunk": "INC-204: A worker lost two fingertips clearing a jam in chipper CH-3 at the Alder Ridge sawmill.", "embedding": {"chunk": "INC-204", "length": 384, "first 6 numbers": [-0.1379, 0.005, -0.0053, -0.0019, -0.0047, -0.0349]}, "similarity": {"pair": ["INC-204", "INV-204"], "cosine": 0.407}, "edge": [0, 13, 0.551], "community": ["GUIDE-042", "INC-118", "INC-131", "INC-142", "INC-156", "INC-163", "INC-177", "INC-185", "INC-191", "INC-204", "INC-241", "INC-261", "INC-270", "INC-329", "INC-347", "INC-355", "INC-362", "INC-376", "INC-401", "INC-408", "INC-415", "INC-422", "INC-429"], "question": "How did the Alder Ridge worker lose fingertips in the chipper, and was there any earlier warning?", "scores": {"INC-204": 0.645, "INV-204": 0.477, "INC-142": 0.455}, "options": {"seedK": 2, "maxChunks": 7, "perCommunity": true}, "neighbor": {"kind": "neighbor", "id": 13, "from": 0, "score": 0.46557486057281494}, "ranked": [[0, 0.6452414989471436], [1, 0.4769600033760071], [13, 0.46557486057281494], [3, 0.44771169126033783]], "select": {"kind": "select", "id": 0, "why": "best in community 1"}, "matrix_row": {"row": "INC-204", "first 6 columns": {"INC-204": 1.0, "INV-204": 0.407, "WO-881": 0.131, "MIN-019": 0.209, "TRN-051": 0.147, "HYG-033": 0.251}}, "events_shape": {"setup": ["reset", "graph"], "runs": [{"notice": "...", "steps": ["query", "scores", "seed", "neighbor", "ranked", "select", "done"]}]}, "page_sources": ["viewer.html", "retrieve.js", "interactive.js", "tour.js", "theme.js"], "post_body": "{\"kind\": \"neighbor\", \"id\": 13, \"from\": 0, \"score\": 0.46557486057281494}", "poll_response": {"run": 1, "events": [{"kind": "seed", "id": 0}], "next": 4}}, "refs": {"chunks.py|chunks = [": 6, "graph_demo.py|embeddings = embedder.encode(": 13, "graph_demo.py|sim_matrix = cosine_similarity(": 16, "graph_demo.py|top_k = ": 24, "graph_demo.py|louvain_communities(": 37, "questions.py|QUESTIONS = [": 7, "graph_demo.py|def retrieve_graph_zero(": 44, "graph_demo_interactive.py|for question in QUESTIONS:": 36, "graph_demo_interactive.py|OUT / \"events.json\"": 78, "graph_demo_interactive.py|OUT / \"matrix.json\"": 81, "graph_demo_interactive.py|OUT / \"index.html\"": 77, "interactive.js|const settings=": 222, "retrieve.js|function retrieve(": 4, "interactive.js|function play(": 188, "tour.js|function startTour(": 151, "viewer.html|const on={": 51, "interactive.js|fetch('matrix.json')": 156, "graph_demo.py|viz(\"reset\")": 18, "viz.py|def viz(": 14, "viewer.py|def do_POST(": 13, "viewer.html|/events?run=": 155}}</script>
 <script>
-const spec=JSON.parse(document.getElementById('spec').textContent);
-for(const n of spec.nodes)document.getElementById('list').appendChild(document.createElement('li')).textContent=n.label;
+const read=id=>JSON.parse(document.getElementById(id).textContent);
+const spec=read('spec'),data=read('data');
+const $=id=>document.getElementById(id);
+const fill=text=>text.replace(/\{(\w+)\}/g,(all,name)=>data.params[name]);
+const add=(parent,tag,text,attrs={})=>{
+  const e=parent.appendChild(document.createElement(tag));
+  if(text!==undefined)e.textContent=text;
+  for(const k in attrs)e.setAttribute(k,attrs[k]);
+  return e;
+};
+const byId=id=>spec.nodes.find(n=>n.id===id)||spec.edges.find(e=>e.id===id);
+const SVG='http://www.w3.org/2000/svg';
+let view,opened=null,opener=null;
+
+function showView(viewId){
+  view=viewId;
+  closeDetail();
+  for(const b of $('views').children)b.setAttribute('aria-pressed',b.dataset.view===view);
+  const diagram=$('diagram');
+  diagram.replaceChildren();
+  for(const lane of spec.views.find(v=>v.id===view).lanes){
+    const section=add(diagram,'section');
+    add(section,'h2',lane.label);
+    const grid=add(section,'div',undefined,{class:'grid'});
+    for(const node of spec.nodes.filter(n=>n.view===view&&n.lane===lane.id)){
+      const box=add(grid,'div',undefined,{class:'node'});
+      box.style.gridArea=node.at.join('/');
+      button(box,node.id,node.label);
+      // on a narrow screen the lines are hidden, so each component lists its own arrows
+      for(const edge of spec.edges.filter(e=>e.from===node.id))
+        button(box,edge.id,'\u2192 '+edge.label+': '+byId(edge.to).label,'chip');
+    }
+  }
+  const lines=diagram.appendChild(document.createElementNS(SVG,'svg'));
+  lines.setAttribute('aria-hidden','true');
+  lines.innerHTML='<defs><marker id="head" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#8c959f"/></marker></defs>';
+  for(const edge of spec.edges.filter(e=>e.view===view)){
+    for(const kind of ['line','hit']){
+      const path=lines.appendChild(document.createElementNS(SVG,'path'));
+      path.setAttribute('class',kind);path.dataset.edge=edge.id;
+      if(kind==='line')path.setAttribute('marker-end','url(#head)');
+      else path.onclick=()=>openDetail(edge.id);
+    }
+    button(diagram,edge.id,edge.label,'label').title=byId(edge.from).label+' to '+byId(edge.to).label;
+  }
+  draw();
+}
+function button(parent,id,text,cls){
+  const b=add(parent,'button',text,{type:'button','data-id':id});
+  if(cls)b.className=cls;
+  b.onclick=()=>{openDetail(id);opener=b};
+  return b;
+}
+// arrows are drawn from where the buttons ended up, and again whenever that changes
+function draw(){
+  const diagram=$('diagram'),origin=diagram.getBoundingClientRect();
+  const rect=id=>{
+    const r=diagram.querySelector('.node>button[data-id="'+id+'"]').getBoundingClientRect();
+    const left=r.left-origin.left,top=r.top-origin.top;
+    return {left,top,right:left+r.width,bottom:top+r.height,x:left+r.width/2,y:top+r.height/2};
+  };
+  for(const edge of spec.edges.filter(e=>e.view===view)){
+    const a=rect(edge.from),b=rect(edge.to);
+    let p;  // start, two control points, end
+    if(edge.bend){
+      const out=Math.min(a.left,b.left)-130;
+      p=[[a.left,a.y],[out,a.y],[out,b.y],[b.left,b.y]];
+    }else if(Math.abs(a.y-b.y)<5){
+      const from=a.x<b.x?a.right:a.left,to=a.x<b.x?b.left:b.right,mid=(from+to)/2;
+      p=[[from,a.y],[mid,a.y],[mid,b.y],[to,b.y]];
+    }else{
+      const mid=(a.bottom+b.top)/2;
+      p=[[a.x,a.bottom],[a.x,mid],[b.x,mid],[b.x,b.top]];
+    }
+    const d='M'+p[0]+'C'+p[1]+' '+p[2]+' '+p[3];
+    for(const path of diagram.querySelectorAll('path[data-edge="'+edge.id+'"]'))path.setAttribute('d',d);
+    const label=diagram.querySelector('.label[data-id="'+edge.id+'"]');
+    label.style.left=(p[0][0]+3*p[1][0]+3*p[2][0]+p[3][0])/8+'px';
+    label.style.top=(p[0][1]+3*p[1][1]+3*p[2][1]+p[3][1])/8+'px';
+  }
+}
+
+function highlight(id){
+  for(const e of document.querySelectorAll('.on'))e.classList.remove('on');
+  if(!id)return;
+  for(const e of document.querySelectorAll('[data-id="'+id+'"],path.line[data-edge="'+id+'"]'))e.classList.add('on');
+}
+function list(panel,title,items){
+  add(panel,'h3',title);
+  const ul=add(panel,'ul');
+  for(const item of items)add(ul,'li',fill(item));
+}
+function sample(panel,key){
+  const value=data.samples[key];
+  add(panel,'h3','Real sample');
+  add(panel,'pre',typeof value==='string'?value:JSON.stringify(value,null,1));
+}
+function showPanel(){
+  const panel=$('panel');
+  panel.replaceChildren();panel.hidden=false;panel.scrollTop=0;
+  document.body.classList.add('open');
+  add(panel,'button','Close (Esc)',{type:'button',class:'close'}).onclick=closeDetail;
+  return panel;
+}
+function openDetail(id){
+  const item=byId(id),panel=showPanel();
+  opened=id;
+  if(item.from){
+    add(panel,'h2',byId(item.from).label+' \u2192 '+byId(item.to).label);
+    add(panel,'h3','What passes');add(panel,'p',fill(item.passes));
+    add(panel,'h3','Shape');add(panel,'p',fill(item.shape));
+    sample(panel,item.sample);
+  }else{
+    add(panel,'h2',item.label);
+    add(panel,'p',fill(item.does));
+    list(panel,'Inputs',item.inputs);
+    list(panel,'Outputs',item.outputs);
+    if(item.params.length)list(panel,'Parameters',item.params.map(p=>p+' = '+data.params[p]));
+    add(panel,'h3','Code');
+    const ul=add(panel,'ul');
+    for(const ref of item.refs){
+      const line=data.refs[ref.file+'|'+ref.find];
+      add(add(ul,'li'),'a',ref.file+', line '+line,{target:'_blank',rel:'noopener',
+        href:'https://github.com/rdaudt/graphrag-zero-demo/blob/main/'+ref.file+'#L'+line});
+    }
+  }
+  highlight(id);
+  draw();
+}
+function closeDetail(){
+  if($('panel').hidden)return;
+  $('panel').hidden=true;document.body.classList.remove('open');
+  opened=null;highlight(null);
+  if(opener&&opener.isConnected)opener.focus();
+  opener=null;
+}
+addEventListener('keydown',e=>{if(e.key==='Escape')closeDetail()});
+for(const v of spec.views)add($('views'),'button',v.label,{type:'button','data-view':v.id}).onclick=()=>showView(v.id);
+showView('web');
+new ResizeObserver(()=>draw()).observe($('diagram'));
 </script>
