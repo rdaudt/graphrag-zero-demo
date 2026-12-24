@@ -33,7 +33,7 @@ document.head.insertAdjacentHTML('beforeend',`<style>
   #pair{padding:8px 14px;border-top:1px solid #d8dee4;min-height:54px;font-size:13px}
 </style>`);
 document.body.insertAdjacentHTML('afterbegin',`<div id="top">
-  <div id="title"><h1>Exploration of MS Graphrag Zero (POC)</h1><button id="showarch">POC Design</button><button id="showabout">About Graphrag Zero</button></div>
+  <div id="title"><h1>Exploration of MS Graphrag Zero (POC)</h1><button id="showarch">POC Design</button><button id="showprod">Prod-grade design (potential)</button><button id="showabout">About Graphrag Zero</button></div>
   <div id="question"><label for="picker">Question:</label><select id="picker"><option>Loading...</option></select></div>
   <div id="settings"><label>Starting points <select id="seedk"></select></label><label>Chunk budget <select id="maxchunks"></select></label><label><input type="checkbox" id="percommunity"> Best of each community first</label><button id="defaults">Reset to defaults</button></div>
   <div id="notice"></div>
@@ -99,6 +99,7 @@ document.body.insertAdjacentHTML('beforeend',`
 for(const type of ['keydown','keyup'])$('title').addEventListener(type,e=>{if(e.key==='Enter'||e.code==='Space')e.stopPropagation()});
 $('title').addEventListener('click',e=>{if(e.detail)e.target.closest('button')?.blur()},true);
 $('showarch').onclick=()=>window.open('architecture.html','_blank','noopener');
+$('showprod').onclick=()=>window.open('prod-design.html','_blank','noopener');
 $('showabout').onclick=()=>{$('about').showModal();$('about').querySelector('.scroll').scrollTop=0};
 document.body.insertAdjacentHTML('beforeend',`
 <dialog id="chunkview">
