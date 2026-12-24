@@ -31,6 +31,7 @@
   aside ul{margin:0;padding-left:18px}aside pre{margin:0;padding:8px;background:#f6f8fa;border-radius:6px;font-size:12px;white-space:pre-wrap;overflow-wrap:anywhere}
   aside .close{float:right;cursor:pointer;padding:4px 10px}
   aside[hidden]{display:none}
+  .nav{display:flex;align-items:center;gap:10px;margin:0 0 10px}.nav button{padding:5px 14px;cursor:pointer}
   body.open{padding-right:360px}
   @media(max-width:699px){
     body.open{padding-right:0;padding-bottom:55vh}
@@ -42,6 +43,7 @@
 </style>
 <header>
   <h1>How Graphrag Zero works</h1>
+  <button id="tracebutton" type="button">Trace a question</button>
   <span id="views" role="group" aria-label="View"></span>
   <a href="./">Back to the demo</a>
 </header>
@@ -164,7 +166,19 @@
   {"id": "viz>viewer_py", "view": "local", "from": "viz", "to": "viewer_py", "label": "POST /event", "passes": "The event as JSON over HTTP to 127.0.0.1:8765", "shape": "one JSON object", "sample": "post_body"},
   {"id": "viewer_py>viewer_html", "view": "local", "from": "viewer_py", "to": "viewer_html", "label": "GET /events", "passes": "The events the page has not seen yet; the page asks with its run and position", "shape": "run, events, next", "sample": "poll_response"}
  ],
- "trace": []
+ "trace": [
+  {"target": "questions", "sample": "question", "text": "A question from the fixed list starts the path. This is the first one."},
+  {"target": "questions>scoring", "sample": "question", "text": "The build hands the question text to retrieval."},
+  {"target": "scoring", "sample": "scores", "text": "The question is embedded with {model} and scored against every chunk. These are the best three."},
+  {"target": "scoring>build", "sample": "ranked", "text": "Retrieval records its steps. These are the top ranked candidates, as chunk number and score."},
+  {"target": "build>events_json", "sample": "events_shape", "text": "The build writes the graph and each question's steps, including its scores, to events.json."},
+  {"target": "events_json>retrieve_js", "sample": "scores", "text": "In the browser the stored scores are fetched, so no model has to run there."},
+  {"target": "controls>retrieve_js", "sample": "options", "text": "The visitor's settings join in: by default {seed_k} starting points and a budget of {max_chunks} chunks."},
+  {"target": "retrieve_js", "sample": "neighbor", "text": "retrieve.js starts from the best matches and follows their links. Here is one neighbour it reaches."},
+  {"target": "retrieve_js>player", "sample": "select", "text": "It hands over one event per step. This one selects a chunk."},
+  {"target": "player>graphview", "sample": "select", "text": "The player passes the events on one at a time."},
+  {"target": "graphview", "sample": "selected", "text": "The picture ends with the chunks an LLM would be given."}
+ ]
 }
 </script>
 <script type="application/json" id="data">null</script>
@@ -181,7 +195,7 @@ const add=(parent,tag,text,attrs={})=>{
 };
 const byId=id=>spec.nodes.find(n=>n.id===id)||spec.edges.find(e=>e.id===id);
 const SVG='http://www.w3.org/2000/svg';
-let view,opened=null,opener=null;
+let view,opener=null,at=-1;  // at: the trace step shown, or -1
 
 function showView(viewId){
   view=viewId;
@@ -275,7 +289,7 @@ function showPanel(){
 }
 function openDetail(id){
   const item=byId(id),panel=showPanel();
-  opened=id;
+  at=-1;
   if(item.from){
     add(panel,'h2',byId(item.from).label+' \u2192 '+byId(item.to).label);
     add(panel,'h3','What passes');add(panel,'p',fill(item.passes));
@@ -301,10 +315,30 @@ function openDetail(id){
 function closeDetail(){
   if($('panel').hidden)return;
   $('panel').hidden=true;document.body.classList.remove('open');
-  opened=null;highlight(null);
+  at=-1;highlight(null);
   if(opener&&opener.isConnected)opener.focus();
   opener=null;
 }
+function trace(step){
+  if(view!=='web')showView('web');
+  const {target,text,sample:key}=spec.trace[step],item=byId(target),panel=showPanel(),last=spec.trace.length-1;
+  at=step;
+  const nav=add(panel,'div',undefined,{class:'nav'});
+  const back=add(nav,'button','Back',{type:'button'}),next=add(nav,'button',step<last?'Next':'Finish',{type:'button'});
+  add(nav,'span',(step+1)+' of '+spec.trace.length);
+  back.disabled=!step;
+  back.onclick=()=>{trace(at-1);const b=panel.querySelector('.nav button');(b.disabled?b.nextSibling:b).focus()};
+  next.onclick=()=>{if(at<last){trace(at+1);panel.querySelector('.nav button+button').focus()}else closeDetail()};
+  add(panel,'h2',item.from?byId(item.from).label+' \u2192 '+byId(item.to).label:item.label);
+  add(panel,'p',fill(text));
+  sample(panel,key);
+  highlight(target);
+  draw();
+  // the line's label when wide, the chip when narrow; kept in the top part, clear of the bottom sheet
+  const shown=[...$('diagram').querySelectorAll('[data-id="'+target+'"]')].find(e=>e.offsetParent);
+  if(shown)scrollBy({top:shown.getBoundingClientRect().top-innerHeight*.25});
+}
+$('tracebutton').onclick=()=>{trace(0);opener=$('tracebutton');$('panel').querySelector('.nav button+button').focus()};
 addEventListener('keydown',e=>{if(e.key==='Escape')closeDetail()});
 for(const v of spec.views)add($('views'),'button',v.label,{type:'button','data-view':v.id}).onclick=()=>showView(v.id);
 showView('web');

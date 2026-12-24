@@ -68,6 +68,7 @@ def _samples(demo, steps):
         "ranked": first["ranked"]["items"][:4],
         "select": first["select"],
         "matrix_row": {"row": labels[a], "first 6 columns": row},
+        "selected": [labels[i] for i in steps[-1]["selected"]],
         "events_shape": {"setup": ["reset", "graph"],
                          "runs": [{"notice": "...", "steps": list(first)}]},
         "page_sources": ["viewer.html", "retrieve.js", "interactive.js", "tour.js", "theme.js"],
