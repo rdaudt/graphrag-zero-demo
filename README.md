@@ -37,7 +37,7 @@ In the web version, Alt+W shows or hides a faded picture behind the graph, in th
 
 ## Web version (Vercel)
 
-**How it works** in the app opens an interactive diagram of the components and the data passing between them.
+**POC Design** in the app opens an interactive diagram of the components and the data passing between them.
 
 `graph_demo_interactive.py` runs the demo once and writes a static site to `public/`. Visitors see the graph and pick a question. **Guided run** walks them through it, highlighting each thing on screen and explaining it. Or they can press Enter (or **Next step**) to move through the retrieval, E (or **Run to end**) to play all remaining steps at once, and R to restart. **About Graphrag Zero** explains the approach and links to Microsoft Research. **Grounding source** lists every record, sortable by column, and which ones were selected as grounding context; **Similarity matrix** shows the cosine similarity of every pair, with graph edges outlined. Visitors can also change the number of starting points, the chunk budget, and whether the best of each community is taken first; retrieval then reruns in the browser (`retrieve.js`). Building needs Node.js. No Python runs on Vercel.
 
