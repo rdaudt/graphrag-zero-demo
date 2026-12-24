@@ -7,7 +7,7 @@ question in questions.py the same way, and writes
   public/mission.png  a copy of "Workplace safety and rehabilitation.png", the Alt+W background
   public/index.html   viewer.html, with retrieve.js, interactive.js, tour.js and theme.js replacing the polling
                       of viewer.py
-  public/architecture.html  how it all fits together: architecture.html with samples from this run (architecture.py)
+  public/architecture.html  how it all fits together: architecture.json with samples from this run (architecture.py)
 The page reruns retrieval in the browser (retrieve.js), so the build needs Node.js to check that it matches the
 script. Commit public/ and Vercel serves it as-is. Rerun after changing the chunks, the script or the viewer."""
 import contextlib

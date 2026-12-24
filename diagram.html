@@ -1,0 +1,223 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Design</title>
+<!-- Template of the two design pages. architecture.py fills the "spec" block from architecture.json or
+     prod_design.json, and the "data" block from the build. -->
+<style>
+  body{margin:0;background:#fff;color:#1b1f24;font:15px system-ui,sans-serif}
+  header{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid #d8dee4;position:sticky;top:0;background:#fff;z-index:3}
+  h1{margin:0 auto 0 0;font-size:21px}
+  header button,header a{padding:7px 14px;font:600 14px system-ui,sans-serif;cursor:pointer;border:1px solid #8c959f;border-radius:6px;background:#f6f8fa;color:#1b1f24;text-decoration:none}
+  header button[aria-pressed=true]{background:#1b1f24;color:#fff}
+  #hint{margin:0;padding:8px 14px;background:#fff8c5;font-weight:600}
+  #diagram{position:relative;max-width:760px;margin:0 auto;padding:12px 30px}
+  section{border:1px solid #d8dee4;border-radius:10px;background:#f6f8fa;margin-bottom:44px;padding:8px 14px 22px}
+  section h2{margin:0 0 14px;font-size:14px;color:#57606a}
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:54px 36px}
+  .node{position:relative;z-index:1}
+  .node>button{width:100%;padding:10px 6px;font:600 14px system-ui,sans-serif;cursor:pointer;border:2px solid #8c959f;border-radius:8px;background:#fff;color:#1b1f24}
+  svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+  path.line{fill:none;stroke:#8c959f;stroke-width:1.5}
+  path.hit{fill:none;stroke:transparent;stroke-width:14;pointer-events:stroke;cursor:pointer}
+  .label{position:absolute;z-index:2;transform:translate(-50%,-50%);white-space:nowrap}
+  .label,.chip{padding:2px 8px;font:12px system-ui,sans-serif;cursor:pointer;border:1px solid #d8dee4;border-radius:10px;background:#fff;color:#57606a}
+  .chip{display:none;margin:4px 4px 0 0}
+  button:focus-visible,a:focus-visible{outline:3px solid #0969da;outline-offset:2px}
+  .on{border-color:#e8890c!important;box-shadow:0 0 0 3px #e8890c55}
+  path.line.on{stroke:#e8890c;stroke-width:3;box-shadow:none}
+  aside{position:fixed;z-index:4;right:0;top:0;bottom:0;width:360px;overflow:auto;box-sizing:border-box;padding:14px 18px;background:#fff;border-left:1px solid #8c959f;line-height:1.45}
+  aside h2{margin:0 0 8px;font-size:18px}aside h3{margin:14px 0 4px;font-size:13px;color:#57606a;text-transform:uppercase}
+  aside ul{margin:0;padding-left:18px}aside pre{margin:0;padding:8px;background:#f6f8fa;border-radius:6px;font-size:12px;white-space:pre-wrap;overflow-wrap:anywhere}
+  aside .close{float:right;cursor:pointer;padding:4px 10px}
+  aside[hidden]{display:none}
+  .nav{display:flex;align-items:center;gap:10px;margin:0 0 10px}.nav button{padding:5px 14px;cursor:pointer}
+  body.open{padding-right:360px}
+  @media(max-width:799px){
+    body.open{padding-right:0;padding-bottom:55vh}
+    aside{top:auto;left:0;width:auto;height:55vh;border-left:0;border-top:2px solid #8c959f}
+    header{position:static}h1{width:100%}
+    .grid{grid-template-columns:1fr;gap:14px}.node{grid-area:auto!important}
+    svg,.label{display:none}.chip{display:inline-block}
+  }
+</style>
+<header>
+  <h1 id="title"></h1>
+  <button id="tracebutton" type="button">Trace a question</button>
+  <span id="views" role="group" aria-label="View"></span>
+  <a href="./">Back to the demo</a>
+</header>
+<p id="hint"></p>
+<main id="diagram"></main>
+<aside id="panel" hidden aria-live="polite"></aside>
+<script type="application/json" id="spec">null</script>
+<script type="application/json" id="data">null</script>
+<script>
+const read=id=>JSON.parse(document.getElementById(id).textContent);
+const spec=read('spec'),data=read('data');
+const $=id=>document.getElementById(id);
+const fill=text=>text.replace(/\{(\w+)\}/g,(all,name)=>data.params[name]);
+const add=(parent,tag,text,attrs={})=>{
+  const e=parent.appendChild(document.createElement(tag));
+  if(text!==undefined)e.textContent=text;
+  for(const k in attrs)e.setAttribute(k,attrs[k]);
+  return e;
+};
+const byId=id=>spec.nodes.find(n=>n.id===id)||spec.edges.find(e=>e.id===id);
+const SVG='http://www.w3.org/2000/svg';
+let view,opener=null,at=-1;  // at: the trace step shown, or -1
+
+document.title=$('title').textContent=spec.title;
+$('hint').textContent=spec.hint;
+
+function showView(viewId){
+  view=viewId;
+  closeDetail();
+  for(const b of $('views').children)b.setAttribute('aria-pressed',b.dataset.view===view);
+  const diagram=$('diagram');
+  diagram.replaceChildren();
+  for(const lane of spec.views.find(v=>v.id===view).lanes){
+    const section=add(diagram,'section');
+    add(section,'h2',lane.label);
+    const grid=add(section,'div',undefined,{class:'grid'});
+    for(const node of spec.nodes.filter(n=>n.view===view&&n.lane===lane.id)){
+      const box=add(grid,'div',undefined,{class:'node'});
+      box.style.gridArea=node.at.join('/');
+      button(box,node.id,node.label);
+      // on a narrow screen the lines are hidden, so each component lists its own arrows
+      for(const edge of spec.edges.filter(e=>e.from===node.id))
+        button(box,edge.id,'\u2192 '+edge.label+': '+byId(edge.to).label,'chip');
+    }
+  }
+  const lines=diagram.appendChild(document.createElementNS(SVG,'svg'));
+  lines.setAttribute('aria-hidden','true');
+  lines.innerHTML='<defs><marker id="head" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#8c959f"/></marker></defs>';
+  for(const edge of spec.edges.filter(e=>e.view===view)){
+    for(const kind of ['line','hit']){
+      const path=lines.appendChild(document.createElementNS(SVG,'path'));
+      path.setAttribute('class',kind);path.dataset.edge=edge.id;
+      if(kind==='line')path.setAttribute('marker-end','url(#head)');
+      else path.onclick=()=>openDetail(edge.id);
+    }
+    button(diagram,edge.id,edge.label,'label').title=byId(edge.from).label+' to '+byId(edge.to).label;
+  }
+  draw();
+}
+function button(parent,id,text,cls){
+  const b=add(parent,'button',text,{type:'button','data-id':id});
+  if(cls)b.className=cls;
+  b.onclick=()=>{openDetail(id);opener=b};
+  return b;
+}
+// arrows are drawn from where the buttons ended up, and again whenever that changes
+function draw(){
+  const diagram=$('diagram'),origin=diagram.getBoundingClientRect();
+  const rect=id=>{
+    const r=diagram.querySelector('.node>button[data-id="'+id+'"]').getBoundingClientRect();
+    const left=r.left-origin.left,top=r.top-origin.top;
+    return {left,top,right:left+r.width,bottom:top+r.height,x:left+r.width/2,y:top+r.height/2};
+  };
+  for(const edge of spec.edges.filter(e=>e.view===view)){
+    const a=rect(edge.from),b=rect(edge.to);
+    let p;  // start, two control points, end
+    if(edge.bend){
+      const out=Math.min(a.left,b.left)-edge.bend;
+      p=[[a.left,a.y],[out,a.y],[out,b.y],[b.left,b.y]];
+    }else if(edge.side){  // out of the side, then down, to pass the column in between
+      const x=b.x+60,mid=(a.bottom+b.top)/2;
+      p=[[a.right,a.y],[x,a.y],[x,mid],[b.x+40,b.top]];
+    }else if(Math.abs(a.y-b.y)<5){
+      const from=a.x<b.x?a.right:a.left,to=a.x<b.x?b.left:b.right,mid=(from+to)/2;
+      p=[[from,a.y],[mid,a.y],[mid,b.y],[to,b.y]];
+    }else{
+      const mid=(a.bottom+b.top)/2;
+      p=[[a.x,a.bottom],[a.x,mid],[b.x,mid],[b.x,b.top]];
+    }
+    const d='M'+p[0]+'C'+p[1]+' '+p[2]+' '+p[3];
+    for(const path of diagram.querySelectorAll('path[data-edge="'+edge.id+'"]'))path.setAttribute('d',d);
+    const label=diagram.querySelector('.label[data-id="'+edge.id+'"]');
+    const t=edge.t??.5,u=1-t,at=i=>u*u*u*p[0][i]+3*u*u*t*p[1][i]+3*u*t*t*p[2][i]+t*t*t*p[3][i];
+    label.style.left=Math.max(at(0),label.offsetWidth/2)+'px';
+    label.style.top=at(1)+'px';
+  }
+}
+
+function highlight(id){
+  for(const e of document.querySelectorAll('.on'))e.classList.remove('on');
+  if(!id)return;
+  for(const e of document.querySelectorAll('[data-id="'+id+'"],path.line[data-edge="'+id+'"]'))e.classList.add('on');
+}
+function list(panel,title,items){
+  add(panel,'h3',title);
+  const ul=add(panel,'ul');
+  for(const item of items)add(ul,'li',fill(item));
+}
+function sample(panel,key){
+  const value=data.samples[key];
+  add(panel,'h3',spec.sampleHeading);
+  add(panel,'pre',typeof value==='string'?value:JSON.stringify(value,null,1));
+}
+function showPanel(){
+  const panel=$('panel');
+  panel.replaceChildren();panel.hidden=false;panel.scrollTop=0;
+  document.body.classList.add('open');
+  add(panel,'button','Close (Esc)',{type:'button',class:'close'}).onclick=closeDetail;
+  return panel;
+}
+function openDetail(id){
+  const item=byId(id),panel=showPanel();
+  at=-1;
+  if(item.from){
+    add(panel,'h2',byId(item.from).label+' \u2192 '+byId(item.to).label);
+    add(panel,'h3','What passes');add(panel,'p',fill(item.passes));
+    add(panel,'h3','Shape');add(panel,'p',fill(item.shape));
+    sample(panel,item.sample);
+  }else{
+    add(panel,'h2',item.label);
+    add(panel,'p',fill(item.does));
+    list(panel,'Inputs',item.inputs);
+    list(panel,'Outputs',item.outputs);
+    if(item.params.length)list(panel,'Parameters',item.params.map(p=>p+' = '+data.params[p]));
+    add(panel,'h3','Code');
+    const ul=add(panel,'ul');
+    for(const ref of item.refs){
+      const line=data.refs[ref.file+'|'+ref.find];
+      add(add(ul,'li'),'a',ref.file+', line '+line,{target:'_blank',rel:'noopener',
+        href:'https://github.com/rdaudt/graphrag-zero-demo/blob/main/'+ref.file+'#L'+line});
+    }
+  }
+  highlight(id);
+  draw();
+}
+function closeDetail(){
+  if($('panel').hidden)return;
+  $('panel').hidden=true;document.body.classList.remove('open');
+  at=-1;highlight(null);
+  if(opener&&opener.isConnected)opener.focus();
+  opener=null;
+}
+function trace(step){
+  if(view!==spec.traceView)showView(spec.traceView);
+  const {target,text,sample:key}=spec.trace[step],item=byId(target),panel=showPanel(),last=spec.trace.length-1;
+  at=step;
+  const nav=add(panel,'div',undefined,{class:'nav'});
+  const back=add(nav,'button','Back',{type:'button'}),next=add(nav,'button',step<last?'Next':'Finish',{type:'button'});
+  add(nav,'span',(step+1)+' of '+spec.trace.length);
+  back.disabled=!step;
+  back.onclick=()=>{trace(at-1);const b=panel.querySelector('.nav button');(b.disabled?b.nextSibling:b).focus()};
+  next.onclick=()=>{if(at<last){trace(at+1);panel.querySelector('.nav button+button').focus()}else closeDetail()};
+  add(panel,'h2',item.from?byId(item.from).label+' \u2192 '+byId(item.to).label:item.label);
+  add(panel,'p',fill(text));
+  sample(panel,key);
+  highlight(target);
+  draw();
+  // the line's label when wide, the chip when narrow; kept in the top part, clear of the bottom sheet
+  const shown=[...$('diagram').querySelectorAll('[data-id="'+target+'"]')].find(e=>e.offsetParent);
+  if(shown)scrollBy({top:shown.getBoundingClientRect().top-innerHeight*.25});
+}
+$('tracebutton').onclick=()=>{trace(0);opener=$('tracebutton');$('panel').querySelector('.nav button+button').focus()};
+addEventListener('keydown',e=>{if(e.key==='Escape')closeDetail()});
+for(const v of spec.views)add($('views'),'button',v.label,{type:'button','data-view':v.id}).onclick=()=>showView(v.id);
+showView(spec.views[0].id);
+new ResizeObserver(()=>draw()).observe($('diagram'));
+</script>
