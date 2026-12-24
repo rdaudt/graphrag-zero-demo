@@ -5,6 +5,8 @@ document.head.insertAdjacentHTML('beforeend',`<style>
   #picker{flex:1;min-width:0;padding:4px;font:600 16px system-ui,sans-serif}
   #settings{display:flex;flex-wrap:wrap;align-items:center;gap:18px;padding:8px 14px 0;font-weight:600}
   #settings select{font:inherit}#settings button{padding:4px 10px;cursor:pointer}
+  #settings .info{margin-left:6px;padding:0;width:19px;height:19px;border:1px solid #57606a;border-radius:50%;background:#fff;color:#57606a;font:italic 700 12px Georgia,serif}
+  .tip{position:fixed;inset:auto;margin:0;box-sizing:border-box;width:280px;max-width:calc(100vw - 16px);padding:10px 12px;border:1px solid #8c959f;border-radius:8px;background:#fff;color:#1b1f24;font:400 13px/1.45 system-ui,sans-serif;box-shadow:0 8px 24px rgba(27,31,36,.25)}
   #notice{padding:8px 14px;background:#ddf4ff;font-weight:600}#notice:empty{display:none}
   #controls{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:8px 14px}
   #controls button{padding:7px 14px;font:600 14px system-ui,sans-serif;cursor:pointer}
@@ -35,7 +37,7 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 document.body.insertAdjacentHTML('afterbegin',`<div id="top">
   <div id="title"><h1>Exploration of MS Graphrag Zero (POC)</h1><button id="showarch">POC Design</button><button id="showprod">Prod-grade design (potential)</button><button id="showabout">About Graphrag Zero</button></div>
   <div id="question"><label for="picker">Question:</label><select id="picker"><option>Loading...</option></select></div>
-  <div id="settings"><label>Starting points <select id="seedk"></select></label><label>Chunk budget <select id="maxchunks"></select></label><label><input type="checkbox" id="percommunity"> Best of each community first</label><button id="defaults">Reset to defaults</button></div>
+  <div id="settings"><span><label>Starting points <select id="seedk"></select></label><button class="info" type="button" popovertarget="aboutseedk" aria-label="About starting points">i</button><div class="tip" id="aboutseedk" popover>How many of the chunks closest to the question graph search starts from. It then follows their links one step, so more starting points reach more of the graph.</div></span><span><label>Chunk budget <select id="maxchunks"></select></label><button class="info" type="button" popovertarget="aboutmaxchunks" aria-label="About chunk budget">i</button><div class="tip" id="aboutmaxchunks" popover>The most chunks returned as context, for graph search and for plain search alike. A bigger budget lets in more evidence, and also less relevant chunks.</div></span><span><label><input type="checkbox" id="percommunity"> Best of each community first</label><button class="info" type="button" popovertarget="aboutpercommunity" aria-label="About best of each community first">i</button><div class="tip" id="aboutpercommunity" popover>On: take the top candidate of each community (dot colour) first, so one topic cannot crowd out the rest, then fill by score. Off: just take the highest scores.</div></span><button id="defaults">Reset to defaults</button></div>
   <div id="notice"></div>
   <div id="controls">
     <button id="forward">Next step (Enter)</button><button id="toend">Run to end (E)</button><button id="restart">Restart (R)</button><button id="showchunks">Grounding source</button><button id="showmatrix">Similarity matrix</button><span id="hint"></span>
@@ -262,6 +264,18 @@ function change(){
   load();
   if(finished){while(at<steps.length)play();$('notice').textContent=notice();hint();scrollTo({top:y,behavior:'instant'})}
   if(byMouse)document.activeElement.blur();
+}
+// each explanation opens under its "i" button; its keys and mouse clicks leave the walkthrough alone, as in the title bar
+for(const type of ['keydown','keyup'])for(const b of document.querySelectorAll('#settings .info'))b.addEventListener(type,e=>{if(e.key==='Enter'||e.code==='Space')e.stopPropagation()});
+for(const b of document.querySelectorAll('#settings .info')){
+  const tip=b.popoverTargetElement;
+  tip.addEventListener('toggle',e=>{
+    if(e.newState!=='open')return;
+    const r=b.getBoundingClientRect();
+    tip.style.left=Math.max(8,Math.min(r.left-20,document.documentElement.clientWidth-tip.offsetWidth-8))+'px';
+    tip.style.top=r.bottom+6+'px';
+  });
+  b.addEventListener('click',e=>{if(e.detail)b.blur()});
 }
 $('seedk').onchange=$('maxchunks').onchange=$('percommunity').onchange=change;
 $('defaults').onclick=()=>{showSettings(DEFAULTS);change()};
