@@ -16,7 +16,7 @@
   section h2{margin:0 0 14px;font-size:14px;color:#57606a}
   .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:54px 36px}
   .node{position:relative;z-index:1}
-  .node>button{width:100%;padding:10px 6px;font:600 14px system-ui,sans-serif;cursor:pointer;border:2px solid #8c959f;border-radius:8px;background:#fff;color:#1b1f24}
+  .node>button{width:100%;height:100%;padding:10px 6px;font:600 14px system-ui,sans-serif;cursor:pointer;border:2px solid #8c959f;border-radius:8px;background:#fff;color:#1b1f24}
   svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
   path.line{fill:none;stroke:#8c959f;stroke-width:1.5}
   path.hit{fill:none;stroke:transparent;stroke-width:14;pointer-events:stroke;cursor:pointer}
@@ -144,7 +144,7 @@ function draw(){
     label.style.left=Math.min(Math.max(at(0),label.offsetWidth/2),origin.width-label.offsetWidth/2)+'px';
     // a label too wide for the gap between two boxes in a row sits just above them
     const tight=Math.abs(a.y-b.y)<5&&Math.abs(p[3][0]-p[0][0])<label.offsetWidth+8;
-    label.style.top=(tight?Math.min(a.top,b.top)-10:at(1))+'px';
+    label.style.top=(tight?Math.min(a.top,b.top)-13:at(1))+'px';
   }
 }
 
