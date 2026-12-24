@@ -9,10 +9,11 @@ SPEC = re.compile(r'<script type="application/json" id="spec">(.*?)</script>', r
 EMPTY_DATA = '<script type="application/json" id="data">null</script>'
 
 
-def build_page(root: Path, demo: dict, runs: list) -> str:
+def build_page(root: Path, demo: dict, setup: list, runs: list) -> str:
     page = (root / "architecture.html").read_text(encoding="utf-8")
     spec = json.loads(SPEC.search(page)[1])
-    data = {"params": _params(root, demo), "samples": _samples(demo, runs[0]["steps"]), "refs": _refs(root, spec)}
+    refs = _refs(root, spec)  # first, so that a renamed symbol is reported by component rather than as a crash below
+    data = {"params": _params(root, demo), "samples": _samples(root, demo, setup, runs[0]["steps"]), "refs": refs}
     _validate(spec, data)
     assert page.count(EMPTY_DATA) == 1, "architecture.html: the empty data block is missing"
     text = json.dumps(data).replace("</", "<\\/")  # a sample must not be able to close the script element
@@ -25,7 +26,8 @@ def _params(root, demo):
     return {"model": re.search(r'SentenceTransformer\("([^"]+)"\)', source)[1],
             "top_k": demo["top_k"], "threshold": demo["threshold"],
             "louvain_seed": int(re.search(r"louvain_communities\(.*seed=(\d+)", source)[1]),
-            "seed_k": seed_k, "max_chunks": max_chunks}
+            "seed_k": seed_k, "max_chunks": max_chunks,
+            "chunk_count": len(demo["chunks"]), "dim": len(demo["embeddings"][0])}
 
 
 def _refs(root, spec):
@@ -41,7 +43,10 @@ def _refs(root, spec):
     return lines
 
 
-def _samples(demo, steps):
+def _samples(root, demo, setup, steps):
+    build = (root / "graph_demo_interactive.py").read_text(encoding="utf-8")
+    scripts = re.findall(r'"([\w.]+)"', re.search(r"for name in \(([^)]*)\)", build)[1])
+    sent = [event["kind"] for event in setup + steps]  # in the order the local viewer receives them
     chunks, graph = demo["chunks"], demo["G"]
     labels = [chunk.split(":")[0] for chunk in chunks]
     a, b = labels.index("INC-204"), labels.index("INV-204")
@@ -69,11 +74,11 @@ def _samples(demo, steps):
         "select": first["select"],
         "matrix_row": {"row": labels[a], "first 6 columns": row},
         "selected": [labels[i] for i in steps[-1]["selected"]],
-        "events_shape": {"setup": ["reset", "graph"],
+        "events_shape": {"setup": [event["kind"] for event in setup],
                          "runs": [{"notice": "...", "steps": list(first)}]},
-        "page_sources": ["viewer.html", "retrieve.js", "interactive.js", "tour.js", "theme.js"],
+        "page_sources": ["viewer.html", *scripts],
         "post_body": json.dumps(first["neighbor"]),
-        "poll_response": {"run": 1, "events": [first["seed"]], "next": 4},
+        "poll_response": {"run": 1, "events": [first["seed"]], "next": sent.index("seed") + 1},
     }
 
 

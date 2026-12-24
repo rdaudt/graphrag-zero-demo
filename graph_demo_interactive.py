@@ -79,5 +79,5 @@ OUT.mkdir(exist_ok=True)
 matrix = [[round(float(v), 3) for v in row] for row in demo["sim_matrix"]]
 shutil.copyfile(ROOT / "Workplace safety and rehabilitation.png", OUT / "mission.png")
 (OUT / "matrix.json").write_text(json.dumps(matrix), encoding="utf-8")
-(OUT / "architecture.html").write_text(build_page(ROOT, demo, runs), encoding="utf-8")
+(OUT / "architecture.html").write_text(build_page(ROOT, demo, setup, runs), encoding="utf-8")
 print(f"\nWrote {OUT} ({len(runs)} questions, {len(cases)} settings match retrieve.js)")

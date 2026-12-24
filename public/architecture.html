@@ -11,7 +11,7 @@
   header button,header a{padding:7px 14px;font:600 14px system-ui,sans-serif;cursor:pointer;border:1px solid #8c959f;border-radius:6px;background:#f6f8fa;color:#1b1f24;text-decoration:none}
   header button[aria-pressed=true]{background:#1b1f24;color:#fff}
   #hint{margin:0;padding:8px 14px;background:#fff8c5;font-weight:600}
-  #diagram{position:relative;max-width:760px;margin:0 auto;padding:12px}
+  #diagram{position:relative;max-width:760px;margin:0 auto;padding:12px 30px}
   section{border:1px solid #d8dee4;border-radius:10px;background:#f6f8fa;margin-bottom:44px;padding:8px 14px 22px}
   section h2{margin:0 0 14px;font-size:14px;color:#57606a}
   .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:54px 36px}
@@ -33,7 +33,7 @@
   aside[hidden]{display:none}
   .nav{display:flex;align-items:center;gap:10px;margin:0 0 10px}.nav button{padding:5px 14px;cursor:pointer}
   body.open{padding-right:360px}
-  @media(max-width:699px){
+  @media(max-width:799px){
     body.open{padding-right:0;padding-bottom:55vh}
     aside{top:auto;left:0;width:auto;height:55vh;border-left:0;border-top:2px solid #8c959f}
     header{position:static}h1{width:100%}
@@ -63,16 +63,16 @@
  ],
  "nodes": [
   {"id": "chunks", "at": [1, 2], "view": "web", "lane": "build", "label": "Corpus",
-   "does": "Holds the 100 synthetic workplace-safety records. Each record is one chunk and becomes one node; nothing is split further.",
-   "inputs": ["Written by hand"], "outputs": ["A list of 100 strings"], "params": [],
+   "does": "Holds the {chunk_count} synthetic workplace-safety records. Each record is one chunk and becomes one node; nothing is split further.",
+   "inputs": ["Written by hand"], "outputs": ["A list of {chunk_count} strings"], "params": [],
    "refs": [{"file": "chunks.py", "find": "chunks = ["}]},
   {"id": "embed", "at": [2, 2], "view": "web", "lane": "build", "label": "Embed",
    "does": "Turns every chunk into a unit-length vector with the {model} sentence model. No language-model calls.",
-   "inputs": ["The 100 chunks"], "outputs": ["100 vectors of 384 numbers"], "params": ["model"],
+   "inputs": ["The {chunk_count} chunks"], "outputs": ["{chunk_count} vectors of {dim} numbers"], "params": ["model"],
    "refs": [{"file": "graph_demo.py", "find": "embeddings = embedder.encode("}]},
   {"id": "similarity", "at": [3, 2], "view": "web", "lane": "build", "label": "Similarity",
    "does": "Computes the cosine similarity of every pair of chunks.",
-   "inputs": ["The vectors"], "outputs": ["A 100 by 100 matrix"], "params": [],
+   "inputs": ["The vectors"], "outputs": ["A {chunk_count} by {chunk_count} matrix"], "params": [],
    "refs": [{"file": "graph_demo.py", "find": "sim_matrix = cosine_similarity("}]},
   {"id": "topk", "at": [4, 2], "view": "web", "lane": "build", "label": "Top-k graph",
    "does": "Links each chunk to its {top_k} most similar neighbours scoring at least {threshold}. The graph is undirected, so a chunk picked by others has more links. The similarity is the edge weight.",
@@ -87,7 +87,7 @@
    "inputs": ["Written by hand"], "outputs": ["Question text and note"], "params": [],
    "refs": [{"file": "questions.py", "find": "QUESTIONS = ["}]},
   {"id": "scoring", "at": [6, 3], "view": "web", "lane": "build", "label": "Score and retrieve",
-   "does": "Embeds each question, scores it against every chunk and runs graph retrieval: the {seed_k} best chunks, their neighbours, then up to {max_chunks} selections. Plain search results are kept for comparison.",
+   "does": "Embeds each question, scores it against every chunk and runs graph retrieval: the {seed_k} best chunks, their neighbours, then up to {max_chunks} selections: first the best candidate of each community, then the highest scores left. Plain search results are kept for comparison.",
    "inputs": ["A question", "The vectors, graph and communities"], "outputs": ["One event per step, including a score per chunk"], "params": ["seed_k", "max_chunks"],
    "refs": [{"file": "graph_demo.py", "find": "def retrieve_graph_zero("}]},
   {"id": "build", "at": [7, 2], "view": "web", "lane": "build", "label": "Build script",
@@ -100,7 +100,7 @@
    "refs": [{"file": "graph_demo_interactive.py", "find": "OUT / \"events.json\""}]},
   {"id": "matrix_json", "at": [8, 2], "view": "web", "lane": "build", "label": "matrix.json",
    "does": "The similarity of every pair of chunks, rounded to 3 decimals, for the matrix viewer.",
-   "inputs": ["The similarity matrix"], "outputs": ["100 rows of 100 numbers"], "params": [],
+   "inputs": ["The similarity matrix"], "outputs": ["{chunk_count} rows of {chunk_count} numbers"], "params": [],
    "refs": [{"file": "graph_demo_interactive.py", "find": "OUT / \"matrix.json\""}]},
   {"id": "index_html", "at": [8, 3], "view": "web", "lane": "build", "label": "index.html",
    "does": "The app page: viewer.html with retrieve.js, interactive.js, tour.js and theme.js inlined in place of polling the local viewer.",
@@ -108,15 +108,15 @@
    "refs": [{"file": "graph_demo_interactive.py", "find": "OUT / \"index.html\""}]},
   {"id": "controls", "at": [1, 3], "view": "web", "lane": "browser", "label": "Question and settings",
    "does": "The visitor picks a question, the number of starting points (default {seed_k}), the chunk budget (default {max_chunks}) and whether to take the best of each community first.",
-   "inputs": ["The visitor's choices"], "outputs": ["A question and retrieval options"], "params": ["seed_k", "max_chunks"],
+   "inputs": ["The question list, from events.json", "The visitor's choices"], "outputs": ["A question and retrieval options"], "params": ["seed_k", "max_chunks"],
    "refs": [{"file": "interactive.js", "find": "const settings="}]},
   {"id": "retrieve_js", "at": [1, 1], "view": "web", "lane": "browser", "label": "retrieve.js",
-   "does": "A JavaScript port of retrieval that reruns in the browser when settings change. A neighbour scores half its own relevance plus half the edge weight. It uses the stored question scores, so no model runs in the browser.",
+   "does": "A JavaScript port of retrieval that reruns in the browser when settings change. A neighbour scores half its own relevance plus half the edge weight. Selection takes the best candidate of each community first (unless that is switched off), then the highest scores left. It uses the stored question scores, so no model runs in the browser.",
    "inputs": ["Graph and stored scores", "Retrieval options"], "outputs": ["The same step events the Python script produces"], "params": ["seed_k", "max_chunks"],
    "refs": [{"file": "retrieve.js", "find": "function retrieve("}]},
   {"id": "player", "at": [2, 1], "view": "web", "lane": "browser", "label": "Step player and tour",
    "does": "Plays the events one at a time, or as a guided run that explains each one.",
-   "inputs": ["Step events"], "outputs": ["Changes to the graph and tables"], "params": [],
+   "inputs": ["The graph events from events.json", "Step events from retrieve.js"], "outputs": ["Changes to the graph and tables"], "params": [],
    "refs": [{"file": "interactive.js", "find": "function play("}, {"file": "tour.js", "find": "function startTour("}]},
   {"id": "graphview", "at": [3, 1], "view": "web", "lane": "browser", "label": "Graph and tables",
    "does": "Draws the graph and shows the scored chunks and the comparison with plain search.",
@@ -124,7 +124,7 @@
    "refs": [{"file": "viewer.html", "find": "const on={"}]},
   {"id": "matrixview", "at": [2, 2], "view": "web", "lane": "browser", "label": "Similarity matrix viewer",
    "does": "Loads the matrix the first time it is opened and shows it with the graph's edges outlined.",
-   "inputs": ["matrix.json"], "outputs": ["A table of similarities"], "params": [],
+   "inputs": ["matrix.json", "The graph's edges, from events.json"], "outputs": ["A table of similarities"], "params": [],
    "refs": [{"file": "interactive.js", "find": "fetch('matrix.json')"}]},
   {"id": "local_script", "at": [1, 2], "view": "local", "lane": "script", "label": "graph_demo.py",
    "does": "Builds the graph from chunks.py and retrieves for one question, live, calling viz() at each step so a presenter can walk through it in a debugger.",
@@ -144,24 +144,28 @@
    "refs": [{"file": "viewer.html", "find": "/events?run="}]}
  ],
  "edges": [
-  {"id": "chunks>embed", "view": "web", "from": "chunks", "to": "embed", "label": "text", "passes": "The chunk texts, in memory", "shape": "list of 100 strings", "sample": "chunk"},
-  {"id": "embed>similarity", "view": "web", "from": "embed", "to": "similarity", "label": "vectors", "passes": "The embeddings, in memory", "shape": "100 by 384 array", "sample": "embedding"},
-  {"id": "similarity>topk", "view": "web", "from": "similarity", "to": "topk", "label": "scores", "passes": "The similarity matrix, in memory", "shape": "100 by 100 array", "sample": "similarity"},
+  {"id": "chunks>embed", "view": "web", "from": "chunks", "to": "embed", "label": "text", "passes": "The chunk texts, in memory", "shape": "list of {chunk_count} strings", "sample": "chunk"},
+  {"id": "embed>similarity", "view": "web", "from": "embed", "to": "similarity", "label": "vectors", "passes": "The embeddings, in memory", "shape": "{chunk_count} by {dim} array", "sample": "embedding"},
+  {"id": "similarity>topk", "view": "web", "from": "similarity", "to": "topk", "label": "scores", "passes": "The similarity matrix, in memory", "shape": "{chunk_count} by {chunk_count} array", "sample": "similarity"},
   {"id": "topk>louvain", "view": "web", "from": "topk", "to": "louvain", "label": "graph", "passes": "The networkx graph, in memory", "shape": "edges as node, node, weight", "sample": "edge"},
   {"id": "louvain>build", "view": "web", "from": "louvain", "to": "build", "label": "communities", "passes": "The graph and its communities", "shape": "one list of chunk numbers per community", "sample": "community"},
   {"id": "questions>scoring", "view": "web", "from": "questions", "to": "scoring", "label": "question", "passes": "Each question's text", "shape": "string", "sample": "question"},
   {"id": "louvain>scoring", "view": "web", "from": "louvain", "to": "scoring", "label": "communities", "passes": "The graph and community of each chunk", "shape": "in memory", "sample": "community"},
   {"id": "scoring>build", "view": "web", "from": "scoring", "to": "build", "label": "steps", "passes": "The recorded step events", "shape": "a list of events per question", "sample": "ranked"},
-  {"id": "similarity>build", "bend": true, "view": "web", "from": "similarity", "to": "build", "label": "matrix", "passes": "The similarity matrix", "shape": "100 by 100 array", "sample": "matrix_row"},
+  {"id": "similarity>build", "bend": 130, "view": "web", "from": "similarity", "to": "build", "label": "matrix", "passes": "The similarity matrix", "shape": "{chunk_count} by {chunk_count} array", "sample": "matrix_row"},
   {"id": "build>events_json", "view": "web", "from": "build", "to": "events_json", "label": "writes", "passes": "The file public/events.json", "shape": "setup events and one run per question", "sample": "events_shape"},
-  {"id": "build>matrix_json", "view": "web", "from": "build", "to": "matrix_json", "label": "writes", "passes": "The file public/matrix.json", "shape": "100 rows of 100 numbers", "sample": "matrix_row"},
+  {"id": "build>matrix_json", "view": "web", "from": "build", "to": "matrix_json", "label": "writes", "passes": "The file public/matrix.json", "shape": "{chunk_count} rows of {chunk_count} numbers", "sample": "matrix_row"},
   {"id": "build>index_html", "view": "web", "from": "build", "to": "index_html", "label": "writes", "passes": "The file public/index.html", "shape": "one HTML page built from these sources", "sample": "page_sources"},
   {"id": "events_json>retrieve_js", "view": "web", "from": "events_json", "to": "retrieve_js", "label": "fetch", "passes": "events.json, fetched when the page opens", "shape": "graph plus a score per chunk for the question", "sample": "scores"},
   {"id": "controls>retrieve_js", "view": "web", "from": "controls", "to": "retrieve_js", "label": "options", "passes": "The chosen question and settings", "shape": "seedK, maxChunks, perCommunity", "sample": "options"},
   {"id": "retrieve_js>player", "view": "web", "from": "retrieve_js", "to": "player", "label": "events", "passes": "The step events", "shape": "a list of objects with a kind", "sample": "neighbor"},
   {"id": "player>graphview", "view": "web", "from": "player", "to": "graphview", "label": "one event", "passes": "The next event, to its handler", "shape": "one object", "sample": "select"},
-  {"id": "matrix_json>matrixview", "view": "web", "from": "matrix_json", "to": "matrixview", "label": "fetch", "passes": "matrix.json, fetched on first open", "shape": "100 rows of 100 numbers", "sample": "matrix_row"},
+  {"id": "matrix_json>matrixview", "view": "web", "from": "matrix_json", "to": "matrixview", "label": "fetch", "passes": "matrix.json, fetched on first open", "shape": "{chunk_count} rows of {chunk_count} numbers", "sample": "matrix_row"},
   {"id": "index_html>controls", "view": "web", "from": "index_html", "to": "controls", "label": "loads", "passes": "The page and its scripts", "shape": "HTML, CSS and JavaScript", "sample": "page_sources"},
+  {"id": "embed>scoring", "side": true, "view": "web", "from": "embed", "to": "scoring", "label": "vectors", "passes": "The chunk embeddings, to score each question against", "shape": "{chunk_count} by {dim} array", "sample": "embedding"},
+  {"id": "events_json>player", "bend": 30, "view": "web", "from": "events_json", "to": "player", "label": "graph", "passes": "The graph setup events, played before any question", "shape": "a list of events with a kind", "sample": "events_shape"},
+  {"id": "events_json>matrixview", "t": 0.7, "view": "web", "from": "events_json", "to": "matrixview", "label": "edges", "passes": "The graph's edges, outlined in the matrix", "shape": "node, node, weight", "sample": "edge"},
+  {"id": "events_json>controls", "view": "web", "from": "events_json", "to": "controls", "label": "questions", "passes": "The question list for the picker", "shape": "one question per run", "sample": "question"},
   {"id": "local_script>viz", "view": "local", "from": "local_script", "to": "viz", "label": "call", "passes": "A viz(kind, data) call", "shape": "a kind and its values", "sample": "neighbor"},
   {"id": "viz>viewer_py", "view": "local", "from": "viz", "to": "viewer_py", "label": "POST /event", "passes": "The event as JSON over HTTP to 127.0.0.1:8765", "shape": "one JSON object", "sample": "post_body"},
   {"id": "viewer_py>viewer_html", "view": "local", "from": "viewer_py", "to": "viewer_html", "label": "GET /events", "passes": "The events the page has not seen yet; the page asks with its run and position", "shape": "run, events, next", "sample": "poll_response"}
@@ -181,7 +185,7 @@
  ]
 }
 </script>
-<script type="application/json" id="data">{"params": {"model": "all-MiniLM-L6-v2", "top_k": 2, "threshold": 0.25, "louvain_seed": 42, "seed_k": 2, "max_chunks": 7}, "samples": {"chunk": "INC-204: A worker lost two fingertips clearing a jam in chipper CH-3 at the Alder Ridge sawmill.", "embedding": {"chunk": "INC-204", "length": 384, "first 6 numbers": [-0.1379, 0.005, -0.0053, -0.0019, -0.0047, -0.0349]}, "similarity": {"pair": ["INC-204", "INV-204"], "cosine": 0.407}, "edge": [0, 13, 0.551], "community": ["GUIDE-042", "INC-118", "INC-131", "INC-142", "INC-156", "INC-163", "INC-177", "INC-185", "INC-191", "INC-204", "INC-241", "INC-261", "INC-270", "INC-329", "INC-347", "INC-355", "INC-362", "INC-376", "INC-401", "INC-408", "INC-415", "INC-422", "INC-429"], "question": "How did the Alder Ridge worker lose fingertips in the chipper, and was there any earlier warning?", "scores": {"INC-204": 0.645, "INV-204": 0.477, "INC-142": 0.455}, "options": {"seedK": 2, "maxChunks": 7, "perCommunity": true}, "neighbor": {"kind": "neighbor", "id": 13, "from": 0, "score": 0.46557486057281494}, "ranked": [[0, 0.6452414989471436], [1, 0.4769600033760071], [13, 0.46557486057281494], [3, 0.44771169126033783]], "select": {"kind": "select", "id": 0, "why": "best in community 1"}, "matrix_row": {"row": "INC-204", "first 6 columns": {"INC-204": 1.0, "INV-204": 0.407, "WO-881": 0.131, "MIN-019": 0.209, "TRN-051": 0.147, "HYG-033": 0.251}}, "selected": ["INC-204", "INV-204", "INC-177", "MIN-019", "INC-131", "INC-156", "WO-881"], "events_shape": {"setup": ["reset", "graph"], "runs": [{"notice": "...", "steps": ["query", "scores", "seed", "neighbor", "ranked", "select", "done"]}]}, "page_sources": ["viewer.html", "retrieve.js", "interactive.js", "tour.js", "theme.js"], "post_body": "{\"kind\": \"neighbor\", \"id\": 13, \"from\": 0, \"score\": 0.46557486057281494}", "poll_response": {"run": 1, "events": [{"kind": "seed", "id": 0}], "next": 4}}, "refs": {"chunks.py|chunks = [": 6, "graph_demo.py|embeddings = embedder.encode(": 13, "graph_demo.py|sim_matrix = cosine_similarity(": 16, "graph_demo.py|top_k = ": 24, "graph_demo.py|louvain_communities(": 37, "questions.py|QUESTIONS = [": 7, "graph_demo.py|def retrieve_graph_zero(": 44, "graph_demo_interactive.py|for question in QUESTIONS:": 36, "graph_demo_interactive.py|OUT / \"events.json\"": 78, "graph_demo_interactive.py|OUT / \"matrix.json\"": 81, "graph_demo_interactive.py|OUT / \"index.html\"": 77, "interactive.js|const settings=": 224, "retrieve.js|function retrieve(": 4, "interactive.js|function play(": 190, "tour.js|function startTour(": 151, "viewer.html|const on={": 51, "interactive.js|fetch('matrix.json')": 158, "graph_demo.py|viz(\"reset\")": 18, "viz.py|def viz(": 14, "viewer.py|def do_POST(": 13, "viewer.html|/events?run=": 155}}</script>
+<script type="application/json" id="data">{"params": {"model": "all-MiniLM-L6-v2", "top_k": 2, "threshold": 0.25, "louvain_seed": 42, "seed_k": 2, "max_chunks": 7, "chunk_count": 100, "dim": 384}, "samples": {"chunk": "INC-204: A worker lost two fingertips clearing a jam in chipper CH-3 at the Alder Ridge sawmill.", "embedding": {"chunk": "INC-204", "length": 384, "first 6 numbers": [-0.1379, 0.005, -0.0053, -0.0019, -0.0047, -0.0349]}, "similarity": {"pair": ["INC-204", "INV-204"], "cosine": 0.407}, "edge": [0, 13, 0.551], "community": ["GUIDE-042", "INC-118", "INC-131", "INC-142", "INC-156", "INC-163", "INC-177", "INC-185", "INC-191", "INC-204", "INC-241", "INC-261", "INC-270", "INC-329", "INC-347", "INC-355", "INC-362", "INC-376", "INC-401", "INC-408", "INC-415", "INC-422", "INC-429"], "question": "How did the Alder Ridge worker lose fingertips in the chipper, and was there any earlier warning?", "scores": {"INC-204": 0.645, "INV-204": 0.477, "INC-142": 0.455}, "options": {"seedK": 2, "maxChunks": 7, "perCommunity": true}, "neighbor": {"kind": "neighbor", "id": 13, "from": 0, "score": 0.46557486057281494}, "ranked": [[0, 0.6452414989471436], [1, 0.4769600033760071], [13, 0.46557486057281494], [3, 0.44771169126033783]], "select": {"kind": "select", "id": 0, "why": "best in community 1"}, "matrix_row": {"row": "INC-204", "first 6 columns": {"INC-204": 1.0, "INV-204": 0.407, "WO-881": 0.131, "MIN-019": 0.209, "TRN-051": 0.147, "HYG-033": 0.251}}, "selected": ["INC-204", "INV-204", "INC-177", "MIN-019", "INC-131", "INC-156", "WO-881"], "events_shape": {"setup": ["reset", "graph"], "runs": [{"notice": "...", "steps": ["query", "scores", "seed", "neighbor", "ranked", "select", "done"]}]}, "page_sources": ["viewer.html", "retrieve.js", "interactive.js", "tour.js", "theme.js"], "post_body": "{\"kind\": \"neighbor\", \"id\": 13, \"from\": 0, \"score\": 0.46557486057281494}", "poll_response": {"run": 1, "events": [{"kind": "seed", "id": 0}], "next": 5}}, "refs": {"chunks.py|chunks = [": 6, "graph_demo.py|embeddings = embedder.encode(": 13, "graph_demo.py|sim_matrix = cosine_similarity(": 16, "graph_demo.py|top_k = ": 24, "graph_demo.py|louvain_communities(": 37, "questions.py|QUESTIONS = [": 7, "graph_demo.py|def retrieve_graph_zero(": 44, "graph_demo_interactive.py|for question in QUESTIONS:": 36, "graph_demo_interactive.py|OUT / \"events.json\"": 78, "graph_demo_interactive.py|OUT / \"matrix.json\"": 81, "graph_demo_interactive.py|OUT / \"index.html\"": 77, "interactive.js|const settings=": 228, "retrieve.js|function retrieve(": 4, "interactive.js|function play(": 194, "tour.js|function startTour(": 151, "viewer.html|const on={": 51, "interactive.js|fetch('matrix.json')": 162, "graph_demo.py|viz(\"reset\")": 18, "viz.py|def viz(": 14, "viewer.py|def do_POST(": 13, "viewer.html|/events?run=": 155}}</script>
 <script>
 const read=id=>JSON.parse(document.getElementById(id).textContent);
 const spec=read('spec'),data=read('data');
@@ -248,8 +252,11 @@ function draw(){
     const a=rect(edge.from),b=rect(edge.to);
     let p;  // start, two control points, end
     if(edge.bend){
-      const out=Math.min(a.left,b.left)-130;
+      const out=Math.min(a.left,b.left)-edge.bend;
       p=[[a.left,a.y],[out,a.y],[out,b.y],[b.left,b.y]];
+    }else if(edge.side){  // out of the side, then down, to pass the column in between
+      const x=b.x+60,mid=(a.bottom+b.top)/2;
+      p=[[a.right,a.y],[x,a.y],[x,mid],[b.x+40,b.top]];
     }else if(Math.abs(a.y-b.y)<5){
       const from=a.x<b.x?a.right:a.left,to=a.x<b.x?b.left:b.right,mid=(from+to)/2;
       p=[[from,a.y],[mid,a.y],[mid,b.y],[to,b.y]];
@@ -260,8 +267,9 @@ function draw(){
     const d='M'+p[0]+'C'+p[1]+' '+p[2]+' '+p[3];
     for(const path of diagram.querySelectorAll('path[data-edge="'+edge.id+'"]'))path.setAttribute('d',d);
     const label=diagram.querySelector('.label[data-id="'+edge.id+'"]');
-    label.style.left=(p[0][0]+3*p[1][0]+3*p[2][0]+p[3][0])/8+'px';
-    label.style.top=(p[0][1]+3*p[1][1]+3*p[2][1]+p[3][1])/8+'px';
+    const t=edge.t??.5,u=1-t,at=i=>u*u*u*p[0][i]+3*u*u*t*p[1][i]+3*u*t*t*p[2][i]+t*t*t*p[3][i];
+    label.style.left=Math.max(at(0),label.offsetWidth/2)+'px';
+    label.style.top=at(1)+'px';
   }
 }
 

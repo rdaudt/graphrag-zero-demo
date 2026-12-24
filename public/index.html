@@ -295,6 +295,10 @@ document.body.insertAdjacentHTML('beforeend',`
     <p><a href="https://www.microsoft.com/en-us/research/story/the-evolution-of-graphrag-advancing-systems-and-evaluation-together/" target="_blank" rel="noopener">Microsoft Research: The evolution of GraphRAG</a></p>
   </div>
 </dialog>`);
+// Enter and Space press a focused title bar button instead of driving the walkthrough. A mouse click drops focus,
+// so that they drive the walkthrough again, also after a dialog closes.
+for(const type of ['keydown','keyup'])$('title').addEventListener(type,e=>{if(e.key==='Enter'||e.code==='Space')e.stopPropagation()});
+$('title').addEventListener('click',e=>{if(e.detail)e.target.closest('button')?.blur()},true);
 $('showarch').onclick=()=>window.open('architecture.html','_blank','noopener');
 $('showabout').onclick=()=>{$('about').showModal();$('about').querySelector('.scroll').scrollTop=0};
 document.body.insertAdjacentHTML('beforeend',`
