@@ -24,6 +24,7 @@
   .label,.chip{padding:2px 8px;font:12px system-ui,sans-serif;cursor:pointer;border:1px solid #d8dee4;border-radius:10px;background:#fff;color:#57606a}
   .chip{display:none;margin:4px 4px 0 0}
   button:focus-visible,a:focus-visible{outline:3px solid #0969da;outline-offset:2px}
+  .node>button.dashed,.label.dashed,.chip.dashed{border-style:dashed}path.line.dashed{stroke-dasharray:6 4}
   .on{border-color:#e8890c!important;box-shadow:0 0 0 3px #e8890c55}
   path.line.on{stroke:#e8890c;stroke-width:3;box-shadow:none}
   aside{position:fixed;z-index:4;right:0;top:0;bottom:0;width:360px;overflow:auto;box-sizing:border-box;padding:14px 18px;background:#fff;border-left:1px solid #8c959f;line-height:1.45}
@@ -83,10 +84,10 @@ function showView(viewId){
     for(const node of spec.nodes.filter(n=>n.view===view&&n.lane===lane.id)){
       const box=add(grid,'div',undefined,{class:'node'});
       box.style.gridArea=node.at.join('/');
-      button(box,node.id,node.label);
+      button(box,node.id,node.label,node.dashed?'dashed':'');
       // on a narrow screen the lines are hidden, so each component lists its own arrows
       for(const edge of spec.edges.filter(e=>e.from===node.id))
-        button(box,edge.id,'\u2192 '+edge.label+': '+byId(edge.to).label,'chip');
+        button(box,edge.id,'\u2192 '+edge.label+': '+byId(edge.to).label,edge.dashed?'chip dashed':'chip');
     }
   }
   const lines=diagram.appendChild(document.createElementNS(SVG,'svg'));
@@ -95,11 +96,11 @@ function showView(viewId){
   for(const edge of spec.edges.filter(e=>e.view===view)){
     for(const kind of ['line','hit']){
       const path=lines.appendChild(document.createElementNS(SVG,'path'));
-      path.setAttribute('class',kind);path.dataset.edge=edge.id;
+      path.setAttribute('class',edge.dashed?kind+' dashed':kind);path.dataset.edge=edge.id;
       if(kind==='line')path.setAttribute('marker-end','url(#head)');
       else path.onclick=()=>openDetail(edge.id);
     }
-    button(diagram,edge.id,edge.label,'label').title=byId(edge.from).label+' to '+byId(edge.to).label;
+    button(diagram,edge.id,edge.label,edge.dashed?'label dashed':'label').title=byId(edge.from).label+' to '+byId(edge.to).label;
   }
   draw();
 }
@@ -120,7 +121,10 @@ function draw(){
   for(const edge of spec.edges.filter(e=>e.view===view)){
     const a=rect(edge.from),b=rect(edge.to);
     let p;  // start, two control points, end
-    if(edge.bend){
+    if(edge.bend<0){  // loops out to the right
+      const out=Math.max(a.right,b.right)-edge.bend;
+      p=[[a.right,a.y],[out,a.y],[out,b.y],[b.right,b.y]];
+    }else if(edge.bend){
       const out=Math.min(a.left,b.left)-edge.bend;
       p=[[a.left,a.y],[out,a.y],[out,b.y],[b.left,b.y]];
     }else if(edge.side){  // out of the side, then down, to pass the column in between
@@ -129,16 +133,18 @@ function draw(){
     }else if(Math.abs(a.y-b.y)<5){
       const from=a.x<b.x?a.right:a.left,to=a.x<b.x?b.left:b.right,mid=(from+to)/2;
       p=[[from,a.y],[mid,a.y],[mid,b.y],[to,b.y]];
-    }else{
-      const mid=(a.bottom+b.top)/2;
-      p=[[a.x,a.bottom],[a.x,mid],[b.x,mid],[b.x,b.top]];
+    }else{  // down to a later row, or up to an earlier one
+      const up=a.y>b.y,from=up?a.top:a.bottom,to=up?b.bottom:b.top,mid=(from+to)/2;
+      p=[[a.x,from],[a.x,mid],[b.x,mid],[b.x,to]];
     }
     const d='M'+p[0]+'C'+p[1]+' '+p[2]+' '+p[3];
     for(const path of diagram.querySelectorAll('path[data-edge="'+edge.id+'"]'))path.setAttribute('d',d);
     const label=diagram.querySelector('.label[data-id="'+edge.id+'"]');
     const t=edge.t??.5,u=1-t,at=i=>u*u*u*p[0][i]+3*u*u*t*p[1][i]+3*u*t*t*p[2][i]+t*t*t*p[3][i];
-    label.style.left=Math.max(at(0),label.offsetWidth/2)+'px';
-    label.style.top=at(1)+'px';
+    label.style.left=Math.min(Math.max(at(0),label.offsetWidth/2),origin.width-label.offsetWidth/2)+'px';
+    // a label too wide for the gap between two boxes in a row sits just above them
+    const tight=Math.abs(a.y-b.y)<5&&Math.abs(p[3][0]-p[0][0])<label.offsetWidth+8;
+    label.style.top=(tight?Math.min(a.top,b.top)-10:at(1))+'px';
   }
 }
 
@@ -177,14 +183,19 @@ function openDetail(id){
     add(panel,'p',fill(item.does));
     list(panel,'Inputs',item.inputs);
     list(panel,'Outputs',item.outputs);
-    if(item.params.length)list(panel,'Parameters',item.params.map(p=>p+' = '+data.params[p]));
-    add(panel,'h3','Code');
-    const ul=add(panel,'ul');
-    for(const ref of item.refs){
-      const line=data.refs[ref.file+'|'+ref.find];
-      add(add(ul,'li'),'a',ref.file+', line '+line,{target:'_blank',rel:'noopener',
-        href:'https://github.com/rdaudt/graphrag-zero-demo/blob/main/'+ref.file+'#L'+line});
+    if(item.params?.length)list(panel,'Parameters',item.params.map(p=>p+' = '+data.params[p]));
+    if(item.refs){
+      add(panel,'h3','Code');
+      const ul=add(panel,'ul');
+      for(const ref of item.refs){
+        const line=data.refs[ref.file+'|'+ref.find];
+        add(add(ul,'li'),'a',ref.file+', line '+line,{target:'_blank',rel:'noopener',
+          href:'https://github.com/rdaudt/graphrag-zero-demo/blob/main/'+ref.file+'#L'+line});
+      }
     }
+    if(item.examples)list(panel,'Example products',item.examples);
+    for(const [field,title] of [['poc','In the POC'],['concern','Main design concern']])
+      if(item[field]){add(panel,'h3',title);add(panel,'p',fill(item[field]))}
   }
   highlight(id);
   draw();

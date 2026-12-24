@@ -16,6 +16,12 @@ def build_page(root: Path, demo: dict, setup: list, runs: list) -> str:
     return render(root, spec, data, "architecture.json")
 
 
+def build_prod_page(root: Path) -> str:
+    """The proposal page: nothing in it comes from the code, so its samples are written by hand in its content."""
+    spec = _load(root, "prod_design.json")
+    return render(root, spec, {"params": {}, "samples": spec.pop("samples"), "refs": {}}, "prod_design.json")
+
+
 def render(root: Path, spec: dict, data: dict, source: str) -> str:
     """The template with the content and the build's data filled in."""
     _validate(spec, data, source)
@@ -46,7 +52,7 @@ def _refs(root, spec):
     """The line each referenced piece of code is on, keyed "file|find"."""
     lines = {}
     for node in spec["nodes"]:
-        for ref in node["refs"]:
+        for ref in node.get("refs", ()):
             path = root / ref["file"]
             source = path.read_text(encoding="utf-8") if path.is_file() else ""
             at = source.find(ref["find"])
@@ -100,7 +106,7 @@ def _validate(spec, data, source):
     assert len(nodes) == len(spec["nodes"]), f"{source}: two components share an id"
     for node in nodes.values():
         assert node["lane"] in lanes.get(node["view"], ()), f"{source}, {node['id']}: unknown view or lane"
-        unknown = set(node["params"]) - set(data["params"])
+        unknown = set(node.get("params", ())) - set(data["params"])
         assert not unknown, f"{source}, {node['id']}: unknown parameters {unknown}"
     for edge in spec["edges"]:
         assert edge["id"] == f"{edge['from']}>{edge['to']}", f"{source}: bad arrow id {edge['id']}"
