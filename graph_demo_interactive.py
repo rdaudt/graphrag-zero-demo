@@ -7,6 +7,7 @@ question in questions.py the same way, and writes
   public/mission.png  a copy of "Workplace safety and rehabilitation.png", the Alt+W background
   public/index.html   viewer.html, with retrieve.js, interactive.js, tour.js and theme.js replacing the polling
                       of viewer.py
+  public/architecture.html  how it all fits together: architecture.html with samples from this run (architecture.py)
 The page reruns retrieval in the browser (retrieve.js), so the build needs Node.js to check that it matches the
 script. Commit public/ and Vercel serves it as-is. Rerun after changing the chunks, the script or the viewer."""
 import contextlib
@@ -19,6 +20,7 @@ import sys
 from pathlib import Path
 from types import SimpleNamespace
 
+from architecture import build_page
 from questions import QUESTIONS
 
 ROOT = Path(__file__).parent
@@ -77,4 +79,5 @@ OUT.mkdir(exist_ok=True)
 matrix = [[round(float(v), 3) for v in row] for row in demo["sim_matrix"]]
 shutil.copyfile(ROOT / "Workplace safety and rehabilitation.png", OUT / "mission.png")
 (OUT / "matrix.json").write_text(json.dumps(matrix), encoding="utf-8")
+(OUT / "architecture.html").write_text(build_page(ROOT, demo, setup, runs), encoding="utf-8")
 print(f"\nWrote {OUT} ({len(runs)} questions, {len(cases)} settings match retrieve.js)")
