@@ -22,7 +22,7 @@ const pole=picture('0 0 90 140','',`<g opacity=".5">
   <text x="45" y="65" font-family="system-ui,sans-serif" font-size="9" font-weight="700" text-anchor="middle" fill="#fff">NORTH POLE</text></g>`);
 document.head.insertAdjacentHTML('beforeend',`<style>
   body.xmas #svg{background:${pole} right 2% bottom 4px/auto 46% no-repeat,${landscape} center/100% 100% no-repeat}
-  #title #xmas{margin-left:auto;display:flex;align-items:center;gap:8px}#title #showabout{margin-left:0}
+  #title #xmas{margin-left:auto;display:flex;align-items:center;gap:8px}#title #showarch{margin-left:0}
   #xmas i{width:30px;height:16px;border-radius:8px;background:#8c959f;position:relative}
   #xmas i::after{content:'';position:absolute;top:2px;left:2px;width:12px;height:12px;border-radius:50%;background:#fff;transition:left .15s}
   #xmas[aria-checked=true] i{background:#c62828}#xmas[aria-checked=true] i::after{left:16px}
@@ -45,7 +45,7 @@ document.head.insertAdjacentHTML('beforeend',`<style>
   body.xmas .deco{display:inline;pointer-events:none}
   body.xmas g[class]:not([class='']) .deco{transform:scale(1.5)}
 </style>`);
-$('showabout').insertAdjacentHTML('beforebegin','<button id="xmas" role="switch" aria-checked="false">Christmas<i></i></button>');
+$('showarch').insertAdjacentHTML('beforebegin','<button id="xmas" role="switch" aria-checked="false">Christmas<i></i></button>');
 $('title').insertAdjacentHTML('afterbegin',`<svg id="holly" viewBox="0 0 40 30" style="width:40px;height:30px" aria-hidden="true">
   <g fill="#7cc47f"><path d="M19 17C14 4 6 3 0 8c5 1 3 5 7 6-2 2-2 5 0 8 4-4 8-2 12-5z"/><path d="M21 17C26 4 34 3 40 8c-5 1-3 5-7 6 2 2 2 5 0 8-4-4-8-2-12-5z"/></g>
   <g fill="#e53935"><circle cx="18" cy="18" r="2.6"/><circle cx="23" cy="18" r="2.6"/><circle cx="20.500" cy="14.500" r="2.6"/></g>

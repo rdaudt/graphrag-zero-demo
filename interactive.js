@@ -10,8 +10,9 @@ document.head.insertAdjacentHTML('beforeend',`<style>
   #controls button{padding:7px 14px;font:600 14px system-ui,sans-serif;cursor:pointer}
   #note{margin-left:auto;font-size:12px;color:#57606a}
   svg{height:50vh}
-  #title{display:flex;align-items:center;gap:14px;padding:8px 14px}
+  #title{display:flex;flex-wrap:wrap;align-items:center;gap:14px;padding:8px 14px}
   #title h1{margin:0;font-size:21px}#title button{margin-left:auto;padding:7px 14px;font:600 14px system-ui,sans-serif;cursor:pointer}
+  #title #showabout{margin-left:0}
   #about{max-width:820px}#about .scroll{padding:4px 22px 18px;line-height:1.5}#about h3{margin:18px 0 6px}
   #about table{width:100%;margin:0}
   dialog{width:94vw;height:88vh;padding:0;border:1px solid #8c959f;border-radius:8px}
@@ -32,7 +33,7 @@ document.head.insertAdjacentHTML('beforeend',`<style>
   #pair{padding:8px 14px;border-top:1px solid #d8dee4;min-height:54px;font-size:13px}
 </style>`);
 document.body.insertAdjacentHTML('afterbegin',`<div id="top">
-  <div id="title"><h1>Exploration of MS Graphrag Zero</h1><button id="showabout">About Graphrag Zero</button></div>
+  <div id="title"><h1>Exploration of MS Graphrag Zero</h1><button id="showarch">How it works</button><button id="showabout">About Graphrag Zero</button></div>
   <div id="question"><label for="picker">Question:</label><select id="picker"><option>Loading...</option></select></div>
   <div id="settings"><label>Starting points <select id="seedk"></select></label><label>Chunk budget <select id="maxchunks"></select></label><label><input type="checkbox" id="percommunity"> Best of each community first</label><button id="defaults">Reset to defaults</button></div>
   <div id="notice"></div>
@@ -93,6 +94,7 @@ document.body.insertAdjacentHTML('beforeend',`
     <p><a href="https://www.microsoft.com/en-us/research/story/the-evolution-of-graphrag-advancing-systems-and-evaluation-together/" target="_blank" rel="noopener">Microsoft Research: The evolution of GraphRAG</a></p>
   </div>
 </dialog>`);
+$('showarch').onclick=()=>window.open('architecture.html','_blank','noopener');
 $('showabout').onclick=()=>{$('about').showModal();$('about').querySelector('.scroll').scrollTop=0};
 document.body.insertAdjacentHTML('beforeend',`
 <dialog id="chunkview">
